@@ -423,7 +423,19 @@ extension InstallEngine {
         try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: rsSig)
         log(L("已写入 /AirFair/sync/afsync.rs 与 .sig"))
 
-        switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken, log: log) {
+        // aid's reference client finishes a Keybag-only sync:
+        // SyncTypes = {"Keybag": 1}, empty DataclassAnchors. 3u's captured
+        // client used the media sync types; keep those for the 3u provider.
+        let finishSyncTypes: [String: Int] = authProvider == .aid
+            ? ["Keybag": 1]
+            : ["VoiceMemo": 1, "Ringtone": 1, "Media": 1]
+        let finishAnchors: [String: String] = authProvider == .aid
+            ? [:]
+            : ["Data": "0", "Book": "0", "Media": "0"]
+        log("FinishedSyncingMetadata SyncTypes=\(finishSyncTypes) DataclassAnchors=\(finishAnchors)")
+        switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken,
+                                       syncTypes: finishSyncTypes,
+                                       dataclassAnchors: finishAnchors, log: log) {
         case .success:
             log(L("FinishedSyncingMetadata 已发送"))
         case .failure(let failure):

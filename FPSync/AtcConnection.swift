@@ -418,10 +418,12 @@ enum AtcHandshake {
     /// The caller may close the ATC stream afterwards.
     static func finishSync(connection: AtcConnection, cancelToken: CancelToken,
                            timeout: TimeInterval = 15,
+                           syncTypes: [String: Int] = ["VoiceMemo": 1, "Ringtone": 1, "Media": 1],
+                           dataclassAnchors: [String: String] = ["Data": "0", "Book": "0", "Media": "0"],
                            log: @escaping (String) -> Void) -> Result<Void, Failure> {
         let params: [String: Any] = [
-            "SyncTypes": ["VoiceMemo": 1, "Ringtone": 1, "Media": 1],
-            "DataclassAnchors": ["Data": "0", "Book": "0", "Media": "0"],
+            "SyncTypes": syncTypes,
+            "DataclassAnchors": dataclassAnchors,
         ]
         if let error = connection.send(command: "FinishedSyncingMetadata", session: 1, params: params) {
             return .failure(Failure(message: String(format: L("发送 FinishedSyncingMetadata 失败：%@"), String(describing: error))))
