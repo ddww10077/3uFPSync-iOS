@@ -6,20 +6,32 @@
 
 简体中文 | [English](README.en.md)
 
-> **重要说明（2026-12-21）**
+> **重要说明：aid 通道只安装 aid 原生包（1.0.6）**
 >
-> 3uTools 授权接口（`a1-s` / `a2-s.3u.com`）目前已不可用，新设备无法再通过 3u 完成授权。
+> 新版按「设置 → 授权服务」把两条通道明确分开，并在安装前校验 IPA 的 SINF 类型：
+> - **aid 模式**：只安装 **aid 原生包**——原始 App Store 加密 IPA（未解密、未重包，SINF selector 不是 c1f2 `e3cfae50 / 00000002`），且 `iTunesMetadata.plist` 里有 `DSPersonID` / `PurchaserID`（支持嵌套 `downloadInfo.accountInfo.DSPersonID`）。App 自动读取 DSID，走 aid 授权，**原样安装，不重包 SINF**。
+> - **3uTools 模式**：只安装 c1f2 / 3uTools 包，继续走 c1f2 重包；3uTools 授权接口仍不可用，只保留给已授权设备。
+> - 通道与包类型不匹配、混合 SINF、没有 SINF 的包会直接提示并拒绝。
 >
-> 我们尝试用 aid（`aid.aidserv.cn`）替代并发布过 v1.0.5，但实测 aid 公共默认账号的 FairPlay keybag 与 3uTools 的 c1f2 账号不匹配：aid 授权可以完成、IPA 也能安装，但启动 3uTools c1f2 包时会提示“请通过购买时使用的 Apple 账户登录”或直接闪退。aid 公共服务器没有 c1f2 账号的 SC Info，`GenerateRS` 只接受 DSID 不能传入 FairPlay 凭证，因此无法直接兼容 c1f2 包。
+> **上游测试仓库和示例 IPA**
+> - aid 上游仓库：[aidserv/aid](https://github.com/aidserv/aid)
+> - v2.6.1 发布包（含示例 IPA）：[aid_v2.6.1.zip](https://github.com/aidserv/aid/releases/download/v2.6.1/aid_v2.6.1.zip)
+> - 示例原始加密包：`h1.0.25.ipa`（换机助手，DSID 18337962755）、`tonbu11.1.0.ipa`（DSID 18337203647）、`ChatGPT 1.2023.21 1.ipa`（DSID 18337203647）
+> - 这些包直接导入 App，授权服务选 **aid**，DSID 留 0；App 会自动读取各自的 metadata DSID 并走 aid 授权。不要再用 3uTools 重包。
 >
-> 因此 **v1.0.5 已删除，main 已回退到 v1.0.4**，aid 代码只保留在实验分支。
+> **怎么把自己的 IPA 处理成 aid 能用的包**
+> 1. 在 Windows 安装 iTunes，用你的 Apple ID 登录并完成「授权此电脑」。
+> 2. 从 [aidserv/aid v2.7.1](https://github.com/aidserv/aid/releases/tag/v2.7.1)（或 v2.6.1 包）取出 `aid-cli.exe`，运行 `aid-cli push`，把该 Apple ID 的 SC Info 上传到 aid 服务器。
+> 3. 用同一个 Apple ID 在 iTunes 下载目标 App 的**原始加密 IPA**；不要解密、不要改 SINF。
+> 4. 导入 3uFPSync-iOS，授权服务选 **aid**，`aid DSID` 留 0，直接安装。App 会读取 IPA 的 DSID、走 aid 授权、原样安装。之后这个 IPA 就是 aid 原生包，别的设备也能装，不需要分享 Apple ID。
 >
-> 当前状态：
-> - 已经完成 3u 授权的设备：不受影响，仍可安装 c1f2 加密 IPA（安装仍需 Wi-Fi 和内置/外部回环）
-> - 未授权设备 / 抹机或恢复备份后的设备：暂时无法重新授权，只能等待 3u 接口恢复或新的兼容授权方案
-> - v1.0.4 仍可在 Releases 获取
+> **哪些包不能走 aid**
+> - 3uTools 下载的 c1f2 包（SINF 是 `e3cfae50 / 00000002`）：aid 模式会提示并拒绝，请切到 3uTools 模式。
+> - 已解密 / 没有 `SC_Info/*.sinf` 的 IPA。
+> - 没有 `iTunesMetadata.plist` DSID、也不知道该账号 DSID 的 IPA。
+> - 内置 LocalDevVPN 仍是 c1f2 包，aid 模式会拒绝；只能用于 3uTools 模式（或另外导入原始 LocalDevVPN aid 包）。
 >
-> 对 v1.0.5 造成的困扰深表歉意。
+> aid 不是通用破解：它只能让设备认得 **aid 服务端有 SC Info 的账号**对应的原始加密 IPA。3uFPSync 上游仓库：[khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)，其 LocalDevVPN 样例属于 c1f2 路线。
 
 ## 这个 App 能做什么
 
