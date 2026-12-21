@@ -65,6 +65,11 @@ enum InstallEvent {
 }
 
 enum InstallEngine {
+    enum AuthProvider: String {
+        case threeU = "threeu"
+        case aid = "aid"
+    }
+
     struct Configuration {
         let pairingData: Data
         let pairingKind: PairingKind
@@ -75,6 +80,11 @@ enum InstallEngine {
         /// Optional FairPlay credential that originally wrapped the SINF `priv`
         /// record; used only when the target c1f2 credential cannot decrypt it.
         var sourceCredentialHex: String? = nil
+        /// Authorization service. `threeU` is the default; `aid` is an
+        /// experimental fallback when the 3u sync service is unavailable.
+        var authProvider: AuthProvider = .threeU
+        /// DSID passed to the aid server; 0 lets the server choose its default.
+        var aidDSID: Int64 = 0
     }
 
     /// Name of the IPA bundled with the app (added as a bundle resource).
