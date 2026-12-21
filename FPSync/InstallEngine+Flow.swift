@@ -165,7 +165,11 @@ extension InstallEngine {
                     if configuration.authProvider == .aid {
                         throw InstallFailure(message: L("检测到 c1f2 / 3uTools 包；当前授权服务是 aid，aid 无法正确授权 c1f2 包，请到 设置 → 授权服务 切换到 3uTools"))
                     }
+                    log(String(format: L("通道校验通过：授权服务=%@，包类型=%@"), configuration.authProvider.rawValue, classification.kind.rawValue))
                 case .nonC1F2:
+                    if configuration.authProvider == .aid {
+                        log(String(format: L("通道校验通过：授权服务=%@，包类型=%@"), configuration.authProvider.rawValue, classification.kind.rawValue))
+                    }
                     if configuration.authProvider == .threeU {
                         let hasSource = !(configuration.sourceCredentialHex ?? "")
                             .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty

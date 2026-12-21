@@ -96,11 +96,13 @@ struct SettingsView: View {
                             title: L("重新授权"),
                             subtitle: model.isInstalling
                                 ? L("当前有任务进行中")
-                                : L("重新写入 3u / FairPlay 设备授权（不安装应用）"))
+                                : (authProvider == "aid"
+                                    ? L("使用 aid 按下方 DSID 重新写入设备授权（不安装应用）")
+                                    : L("重新写入 3uTools / FairPlay 设备授权（不安装应用）")))
             }
             .buttonStyle(.plain)
             .disabled(model.isInstalling || !model.hasPairing)
-            .accessibilityHint(L("重新执行 step2、ATC 同步和 step3，将设备授权写入 FairPlay keybag"))
+            .accessibilityHint(L("重新执行授权同步，将设备授权写入 FairPlay keybag"))
         } header: {
             Text(L("设备授权"))
         } footer: {
@@ -161,12 +163,12 @@ struct SettingsView: View {
     private var authProviderSection: some View {
         Section {
             Picker(L("授权服务"), selection: $authProvider) {
-                Text(L("aid（默认）")).tag("aid")
-                Text(L("3uTools（备用）")).tag("threeu")
+                Text(L("aid（原生包）")).tag("aid")
+                Text(L("3uTools（c1f2 包，备用）")).tag("threeu")
             }
             .pickerStyle(.menu)
             if authProvider == "aid" {
-                LabeledContent(L("aid DSID（默认 0）")) {
+                LabeledContent(L("aid DSID（默认 0，自动读取 IPA metadata）")) {
                     TextField("0", text: $aidDSID)
                         .keyboardType(.numberPad)
                         .multilineTextAlignment(.trailing)
@@ -182,7 +184,7 @@ struct SettingsView: View {
         } header: {
             Text(L("授权服务"))
         } footer: {
-            Text(L("默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。"))
+            Text(L("默认使用 aid 授权。aid 模式只安装带 iTunesMetadata DSID 的原始加密 IPA（非 c1f2），自动读取 DSID 并原样安装，不重包 SINF；3uTools 模式安装 c1f2 包，接口已不可用，仅保留给已授权设备。安装时会校验包类型，通道不匹配会提示。"))
         }
     }
 

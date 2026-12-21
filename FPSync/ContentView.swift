@@ -367,7 +367,7 @@ struct InstallView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("安装 LocalDevVPN"))
                             .font(.cardTitle)
-                        Text(L("安装内置的 LocalDevVPN（已针对 3u 授权重新个性化），自动完成授权同步、SINF 处理、上传与安装。"))
+                        Text(L("安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -389,7 +389,7 @@ struct InstallView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(L("安装 IPA 文件"))
                             .font(.cardTitle)
-                        Text(L("选择 App Store 已下架的加密 IPA（需 3u/c1f2 凭证加密）；未加密或已解密的 IPA 不提供安装。可多选，支持从其它 App 分享导入。"))
+                        Text(L("选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。"))
                             .font(.cardBody)
                             .foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
