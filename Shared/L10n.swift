@@ -578,6 +578,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "安裝內建的 LocalDevVPN（c1f2 包，僅 3uTools 模式可用）；aid 模式會拒絕內建 c1f2 包，請匯入 aid 原生 IPA。",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "選擇 App Store 原始加密 IPA：aid 模式需帶 iTunesMetadata DSID（非 c1f2），直接原樣安裝；3uTools 模式安裝 c1f2 包。通道與包類型不匹配會提示；未加密或已解密 IPA 不可安裝。可多選，支援從其它 App 分享匯入。",
             "通道校验通过：授权服务=%@，包类型=%@": "通道校驗通過：授權服務=%@，包類型=%@",
+            "aid 上游项目": "aid 上游專案",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "aid 上游專案 aidserv/aid，點擊開啟 GitHub",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "本應用以 MIT 許可釋出；aid 協定與範例 IPA 來自 aidserv/aid（Apache-2.0）；內建 LocalDevVPN IPA 來自 khanhduytran0/3uFPSync。",
         ],
         "en": [
             "源凭证": "Source credential",
@@ -1113,6 +1116,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "Install the bundled LocalDevVPN (c1f2 package, 3uTools mode only); aid mode rejects the bundled c1f2 package, so import an aid-native IPA instead.",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "Choose an original encrypted App Store IPA: aid mode requires iTunesMetadata DSID (non-c1f2) and installs it as-is; 3uTools mode installs c1f2 packages. A channel/package mismatch is reported; unencrypted or decrypted IPAs cannot be installed. Multiple selection and import from other apps are supported.",
             "通道校验通过：授权服务=%@，包类型=%@": "Channel check passed: auth service=%@, package type=%@",
+            "aid 上游项目": "aid upstream project",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "aid upstream project aidserv/aid — tap to open GitHub",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "This app is released under the MIT License; the aid protocol and sample IPAs come from aidserv/aid (Apache-2.0); the bundled LocalDevVPN IPA comes from khanhduytran0/3uFPSync.",
         ],
         "ja": [
             "源凭证": "ソース認証情報",
@@ -1648,6 +1654,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "内蔵 LocalDevVPN（c1f2 パッケージ、3uTools モード専用）をインストールします。aid モードは内蔵 c1f2 パッケージを拒否するため、aid ネイティブ IPA をインポートしてください。",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "元の暗号化された App Store IPA を選択します。aid モードは iTunesMetadata DSID（c1f2 以外）が必要で、そのままインストールします。3uTools モードは c1f2 パッケージをインストールします。チャネルとパッケージの不一致は通知され、未暗号化または復号済みの IPA はインストールできません。複数選択と他アプリからのインポートに対応します。",
             "通道校验通过：授权服务=%@，包类型=%@": "チャネル検証成功：認証サービス=%@、パッケージ種別=%@",
+            "aid 上游项目": "aid アップストリームプロジェクト",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "aid アップストリームプロジェクト aidserv/aid、タップして GitHub を開く",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "本アプリは MIT ライセンスで公開されています。aid プロトコルとサンプル IPA は aidserv/aid（Apache-2.0）由来、内蔵 LocalDevVPN IPA は khanhduytran0/3uFPSync 由来です。",
         ],
         "ko": [
             "源凭证": "소스 자격 증명",
@@ -2183,6 +2192,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "내장 LocalDevVPN(c1f2 패키지, 3uTools 모드 전용)을 설치합니다. aid 모드는 내장 c1f2 패키지를 거부하므로 aid 네이티브 IPA를 가져오세요.",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "원본 암호화 App Store IPA를 선택하세요. aid 모드는 iTunesMetadata DSID(c1f2 제외)가 필요하며 그대로 설치합니다. 3uTools 모드는 c1f2 패키지를 설치합니다. 채널과 패키지가 다르면 안내되며, 암호화되지 않았거나 복호화된 IPA는 설치할 수 없습니다. 다중 선택과 다른 앱에서 가져오기를 지원합니다.",
             "通道校验通过：授权服务=%@，包类型=%@": "채널 검사 통과: 인증 서비스=%@, 패키지 유형=%@",
+            "aid 上游项目": "aid 업스트림 프로젝트",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "aid 업스트림 프로젝트 aidserv/aid, 탭하여 GitHub 열기",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "이 앱은 MIT 라이선스로 배포됩니다. aid 프로토콜과 샘플 IPA는 aidserv/aid(Apache-2.0)에서, 내장 LocalDevVPN IPA는 khanhduytran0/3uFPSync에서 왔습니다.",
         ],
         "es": [
             "源凭证": "Credencial de origen",
@@ -2718,6 +2730,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "Instala el LocalDevVPN integrado (paquete c1f2, solo modo 3uTools); el modo aid rechaza el paquete c1f2 integrado, así que importa un IPA nativo de aid.",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "Elige un IPA original cifrado de App Store: el modo aid requiere iTunesMetadata DSID (no c1f2) y lo instala tal cual; el modo 3uTools instala paquetes c1f2. Se avisa si el canal y el paquete no coinciden; los IPA sin cifrar o descifrados no se pueden instalar. Admite selección múltiple e importación desde otras apps.",
             "通道校验通过：授权服务=%@，包类型=%@": "Comprobación de canal superada: servicio=%@, tipo de paquete=%@",
+            "aid 上游项目": "Proyecto upstream de aid",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "Proyecto upstream de aid aidserv/aid; toca para abrir GitHub",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "Esta app se publica bajo la licencia MIT; el protocolo aid y los IPA de ejemplo provienen de aidserv/aid (Apache-2.0); el IPA LocalDevVPN integrado proviene de khanhduytran0/3uFPSync.",
         ],
         "ar": [
             "源凭证": "بيانات اعتماد المصدر",
@@ -3253,6 +3268,9 @@ enum L10n {
             "安装内置的 LocalDevVPN（c1f2 包，仅 3uTools 模式可用）；aid 模式会拒绝内置 c1f2 包，请导入 aid 原生 IPA。": "ثبّت LocalDevVPN المدمج (حزمة c1f2، وضع 3uTools فقط)؛ وضع aid يرفض حزمة c1f2 المدمجة، لذا استورد ملف IPA أصليًا من aid.",
             "选择 App Store 原始加密 IPA：aid 模式需带 iTunesMetadata DSID（非 c1f2），直接原样安装；3uTools 模式安装 c1f2 包。通道与包类型不匹配会提示；未加密或已解密 IPA 不可安装。可多选，支持从其它 App 分享导入。": "اختر ملف IPA أصليًا مشفرًا من App Store: وضع aid يتطلب iTunesMetadata DSID (غير c1f2) ويثبته كما هو؛ وضع 3uTools يثبت حزم c1f2. يتم التنبيه عند عدم تطابق القناة مع الحزمة؛ لا يمكن تثبيت ملفات IPA غير المشفرة أو المفكوكة. يدعم التحديد المتعدد والاستيراد من تطبيقات أخرى.",
             "通道校验通过：授权服务=%@，包类型=%@": "نجح فحص القناة: خدمة المصادقة=%@، نوع الحزمة=%@",
+            "aid 上游项目": "مشروع aid الأصلي",
+            "aid 上游项目 aidserv/aid，点击打开 GitHub": "مشروع aid الأصلي aidserv/aid — اضغط لفتح GitHub",
+            "本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。": "يُصدر هذا التطبيق بموجب ترخيص MIT؛ بروتوكول aid وملفات IPA النموذجية من aidserv/aid (Apache-2.0)؛ وملف LocalDevVPN IPA المدمج من khanhduytran0/3uFPSync.",
         ],
     ]
 }

@@ -470,10 +470,27 @@ struct SettingsView: View {
                 .contentShape(Rectangle())
             }
             .accessibilityLabel(L("上游项目 khanhduytran0/3uFPSync，点击打开 GitHub"))
+            Link(destination: URL(string: "https://github.com/aidserv/aid")!) {
+                HStack(spacing: 6) {
+                    Text(L("aid 上游项目"))
+                        .foregroundStyle(.primary)
+                    Spacer(minLength: 8)
+                    Text("aidserv/aid")
+                        .foregroundStyle(.secondary)
+                    Image(systemName: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(Theme.accent)
+                }
+                .contentShape(Rectangle())
+            }
+            .accessibilityLabel(L("aid 上游项目 aidserv/aid，点击打开 GitHub"))
         } header: {
             Text(L("关于"))
         } footer: {
-            Text(L("3uFPSync-iOS 是设备端应用安装器，配对记录与安装日志只保存在本机。"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("3uFPSync-iOS 是设备端应用安装器，配对记录与安装日志只保存在本机。"))
+                Text(L("本应用以 MIT 许可发布；aid 协议与示例 IPA 来自 aidserv/aid（Apache-2.0）；内置 LocalDevVPN IPA 来自 khanhduytran0/3uFPSync。"))
+            }
         }
     }
 
