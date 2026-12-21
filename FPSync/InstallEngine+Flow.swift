@@ -151,17 +151,40 @@ extension InstallEngine {
             // authorized against their original shared account.
             var effectiveAidDSID = configuration.aidDSID
             var aidMetadataDSIDFound = false
-            if configuration.authProvider == .aid, configuration.aidDSID == 0,
-               case .ipaFile(let url) = source {
+            if case .ipaFile(let url) = source {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
-                if let meta = AidClient.readDSIDFromIPA(url) {
-                    effectiveAidDSID = meta.dsid
-                    aidMetadataDSIDFound = true
-                    let masked = Self.maskedDSID(meta.dsid)
-                    log(String(format: L("aid DSID 自动读取：%@（来源 %@）"), masked, meta.source))
-                } else {
-                    log(L("IPA 未找到 DSPersonID/PurchaserID，aid DSID 使用 0"))
+
+                let classification = try IPAPersonalizer.classifyIPA(ipaURL: url, log: log)
+                switch classification.kind {
+                case .mixed:
+                    throw InstallFailure(message: L("IPA 内 SINF selector 不一致，无法判断是 c1f2 还是 aid 原生包"))
+                case .noSINF:
+                    throw InstallFailure(message: L("IPA 中没有 SINF，拒绝安装"))
+                case .c1f2:
+                    if configuration.authProvider == .aid {
+                        throw InstallFailure(message: L("检测到 c1f2 / 3uTools 包；当前授权服务是 aid，aid 无法正确授权 c1f2 包，请到 设置 → 授权服务 切换到 3uTools"))
+                    }
+                case .nonC1F2:
+                    if configuration.authProvider == .threeU {
+                        let hasSource = !(configuration.sourceCredentialHex ?? "")
+                            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                        if !hasSource {
+                            throw InstallFailure(message: L("检测到非 c1f2 / aid 原生包；当前授权服务是 3uTools，请切换到 aid 模式，或填写源凭证后重包"))
+                        }
+                        log(L("检测到非 c1f2 包，使用源凭证重包；如果这是 aid 原生包，请改选 aid 模式"))
+                    }
+                }
+
+                if configuration.authProvider == .aid, configuration.aidDSID == 0 {
+                    if let meta = AidClient.readDSIDFromIPA(url) {
+                        effectiveAidDSID = meta.dsid
+                        aidMetadataDSIDFound = true
+                        let masked = Self.maskedDSID(meta.dsid)
+                        log(String(format: L("aid DSID 自动读取：%@（来源 %@）"), masked, meta.source))
+                    } else {
+                        log(L("IPA 未找到 DSPersonID/PurchaserID，aid DSID 使用 0"))
+                    }
                 }
             }
             if configuration.authProvider == .aid, case .ipaFile = source,

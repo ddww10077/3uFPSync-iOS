@@ -135,6 +135,69 @@ enum IPAPersonalizer {
         )
     }
 
+    enum IPAClassification: String {
+        case c1f2
+        case nonC1F2
+        case mixed
+        case noSINF
+    }
+
+    struct IPAClassificationResult {
+        let kind: IPAClassification
+        let sinfCount: Int
+        let c1f2Count: Int
+        let otherCount: Int
+    }
+
+    /// Classify an IPA from the outer SINF selectors only (no decryption).
+    /// c1f2 target: user=e3cfae50, key=00000002 (3uTools repackaged).
+    static func classifyIPA(ipaURL: URL, log: (String) -> Void) throws -> IPAClassificationResult {
+        let archive: ZipArchive
+        do {
+            archive = try ZipArchive(url: ipaURL)
+        } catch {
+            throw IPAPersonalizerError.ioFailed(String(format: L("无法打开 %@：%@"), String(ipaURL.lastPathComponent), String(error.localizedDescription)))
+        }
+        defer { archive.close() }
+        let sinfIndices = archive.entries.indices.filter {
+            archive.entries[$0].nameString.lowercased().hasSuffix(".sinf")
+        }
+        guard !sinfIndices.isEmpty else {
+            log(L("IPA 类型识别：没有 SINF"))
+            return IPAClassificationResult(kind: .noSINF, sinfCount: 0, c1f2Count: 0, otherCount: 0)
+        }
+        var c1f2Count = 0
+        var otherCount = 0
+        let targetUser = Data(SINFProcessor.targetUser)
+        let targetKey = Data(SINFProcessor.targetKey)
+        for index in sinfIndices {
+            let entry = archive.entries[index]
+            let data = try archive.readEntryPayload(index: index, maxBytes: maxSINFBytes)
+            do {
+                let identity = try SINFProcessor.outerIdentity(sinfData: data)
+                if identity.user == targetUser && identity.key == targetKey {
+                    c1f2Count += 1
+                } else {
+                    otherCount += 1
+                }
+            } catch {
+                log(String(format: L("[%@] 读取 SINF 外层 selector 失败：%@"), String(entry.nameString), String(error.localizedDescription)))
+                otherCount += 1
+            }
+        }
+        let kind: IPAClassification
+        if c1f2Count == sinfIndices.count {
+            kind = .c1f2
+        } else if otherCount == sinfIndices.count {
+            kind = .nonC1F2
+        } else {
+            kind = .mixed
+        }
+        log(String(format: L("IPA 类型识别：SINF=%d，c1f2=%d，其他=%d"), Int(sinfIndices.count), Int(c1f2Count), Int(otherCount)))
+        return IPAClassificationResult(kind: kind, sinfCount: sinfIndices.count,
+                                       c1f2Count: c1f2Count, otherCount: otherCount)
+    }
+
     struct NativeIPAInfo {
         let bundleIdentifier: String?
         let displayName: String?

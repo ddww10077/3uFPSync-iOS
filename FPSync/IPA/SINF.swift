@@ -127,6 +127,15 @@ enum SINFProcessor {
     }
 
     /// 解析并解密 SINF；校验 c1f2 明文布局。失败时抛出中文可读错误。
+    /// Read only the outer selector / buyer name without decrypting `priv`.
+    /// Used to classify c1f2 (3uTools) packages vs aid-native packages.
+    static func outerIdentity(sinfData: Data) throws -> (user: Data, key: Data, name: String) {
+        let parsed = try parseStructure([UInt8](sinfData))
+        return (Data(parsed.schiAtoms[parsed.userIndex].payload),
+                Data(parsed.schiAtoms[parsed.keyIndex].payload),
+                String(decoding: cString(parsed.schiAtoms[parsed.nameIndex].payload), as: UTF8.self))
+    }
+
     static func decrypt(sinfData: Data, credentialHex: String) throws -> SINFDecrypted {
         let parsed = try parseStructure([UInt8](sinfData))
         return try decrypt(parsed: parsed, credentialHex: credentialHex)
