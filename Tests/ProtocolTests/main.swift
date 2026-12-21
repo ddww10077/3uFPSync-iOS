@@ -354,6 +354,24 @@ expectThrows("aid RS missing sig throws") {
     _ = try AidProtocol.parseGenerateRSResponse(Data("{\"ret\":true,\"rs_data\":\"AQID\"}".utf8))
 }
 
+// MARK: - aid IPA metadata DSID
+
+let metaTop = try! PropertyListSerialization.data(fromPropertyList: [
+    "DSPersonID": NSNumber(value: 123456789),
+    "PurchaserID": NSNumber(value: 987654321),
+] as [String: Any], format: .binary, options: 0)
+let metaTopResult = AidProtocol.extractDSID(fromITunesMetadata: metaTop)
+expect(metaTopResult?.dsid == 123456789 && metaTopResult?.source == "DSPersonID", "aid metadata top-level DSPersonID")
+let metaNested = try! PropertyListSerialization.data(fromPropertyList: [
+    "com.apple.iTunesStore.downloadInfo": [
+        "accountInfo": ["DSPersonID": NSNumber(value: 18337203647)]
+    ]
+] as [String: Any], format: .binary, options: 0)
+let metaNestedResult = AidProtocol.extractDSID(fromITunesMetadata: metaNested)
+expect(metaNestedResult?.dsid == 18337203647, "aid metadata nested accountInfo DSPersonID")
+expect(AidProtocol.extractDSID(fromITunesMetadata: Data("not a plist".utf8)) == nil,
+       "aid metadata garbage rejected")
+
 if failures == 0 {
     print("ALL TESTS PASSED")
     exit(0)

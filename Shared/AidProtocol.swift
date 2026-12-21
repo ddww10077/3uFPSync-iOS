@@ -49,6 +49,35 @@ enum AidProtocol {
         return value
     }
 
+
+    /// aid-cli's `service --ipa` reads DSPersonID / PurchaserID from
+    /// iTunesMetadata.plist and uses it as the DSID. Also accept the nested
+    /// `com.apple.iTunesStore.downloadInfo.accountInfo.DSPersonID` shape that
+    /// appears in App Store IPAs.
+    static func extractDSID(fromITunesMetadata data: Data) -> (dsid: Int64, source: String)? {
+        guard let plist = try? PropertyListSerialization.propertyList(
+            from: data, options: [], format: nil) as? [String: Any] else {
+            return nil
+        }
+        func positive(_ value: Any?) -> Int64? {
+            guard let number = value as? NSNumber else { return nil }
+            let dsid = number.int64Value
+            return dsid > 0 ? dsid : nil
+        }
+        if let dsid = positive(plist["DSPersonID"]) { return (dsid, "DSPersonID") }
+        if let dsid = positive(plist["PurchaserID"]) { return (dsid, "PurchaserID") }
+        if let info = plist["com.apple.iTunesStore.downloadInfo"] as? [String: Any],
+           let account = info["accountInfo"] as? [String: Any],
+           let dsid = positive(account["DSPersonID"]) {
+            return (dsid, "downloadInfo.accountInfo.DSPersonID")
+        }
+        if let account = plist["accountInfo"] as? [String: Any],
+           let dsid = positive(account["DSPersonID"]) {
+            return (dsid, "accountInfo.DSPersonID")
+        }
+        return nil
+    }
+
     static func makeGenerateGrappaBody(udid: String) throws -> Data {
         guard let normalized = aidUDID(udid) else {
             throw Failure(message: "invalid UDID", kind: .invalidInput)

@@ -23,6 +23,25 @@ final class AidClient {
         session.finishTasksAndInvalidate()
     }
 
+
+    /// Read iTunesMetadata.plist from an IPA and extract its account DSID.
+    static func readDSIDFromIPA(_ url: URL) -> (dsid: Int64, source: String)? {
+        let archive: ZipArchive
+        do {
+            archive = try ZipArchive(url: url)
+        } catch {
+            return nil
+        }
+        defer { archive.close() }
+        guard let index = archive.entries.firstIndex(where: {
+            $0.nameString == "iTunesMetadata.plist"
+        }) else { return nil }
+        guard let data = try? archive.readEntryPayload(index: index, maxBytes: 8 * 1024 * 1024) else {
+            return nil
+        }
+        return AidProtocol.extractDSID(fromITunesMetadata: data)
+    }
+
     func generateGrappa(udid: String, log: @escaping (String) -> Void) throws -> GrappaResult {
         let body: Data
         do {

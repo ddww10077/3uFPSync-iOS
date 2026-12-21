@@ -143,6 +143,23 @@ extension InstallEngine {
             guard let afc else { throw InstallFailure(message: L("AFC 句柄为空")) }
             defer { afc_client_free(afc) }
 
+            // aid-cli reads the IPA's iTunesMetadata.plist DSID when the user
+            // has not set one explicitly. Do the same so c1f2 packages can be
+            // authorized against their original shared account.
+            var effectiveAidDSID = configuration.aidDSID
+            if configuration.authProvider == .aid, configuration.aidDSID == 0,
+               case .ipaFile(let url) = source {
+                let scoped = url.startAccessingSecurityScopedResource()
+                defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+                if let meta = AidClient.readDSIDFromIPA(url) {
+                    effectiveAidDSID = meta.dsid
+                    let masked = Self.maskedDSID(meta.dsid)
+                    log(String(format: L("aid DSID 自动读取：%@（来源 %@）"), masked, meta.source))
+                } else {
+                    log(L("IPA 未找到 DSPersonID/PurchaserID，aid DSID 使用 0"))
+                }
+            }
+
             // MARK: - Authorize
             let skipAuth = source != .reauthorize && configuration.skipAuthorization
             if skipAuth {
@@ -156,7 +173,7 @@ extension InstallEngine {
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
                                          keyTypeSupport: keyTypeSupport,
                                          authProvider: configuration.authProvider,
-                                         aidDSID: configuration.aidDSID,
+                                         aidDSID: effectiveAidDSID,
                                          cancelToken: cancelToken,
                                          announceProgress: true, stageEvent: stageEvent,
                                          log: log, onEvent: onEvent)
@@ -273,7 +290,7 @@ extension InstallEngine {
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
                                          keyTypeSupport: keyTypeSupport,
                                          authProvider: configuration.authProvider,
-                                         aidDSID: configuration.aidDSID,
+                                         aidDSID: effectiveAidDSID,
                                          cancelToken: cancelToken,
                                          announceProgress: false, stageEvent: stageEvent,
                                          log: log, onEvent: onEvent)
@@ -720,6 +737,12 @@ extension InstallEngine {
         let detail = AfcIO.describe(err)
         idevice_error_free(err)
         return InstallFailure(message: detail)
+    }
+
+    private static func maskedDSID(_ dsid: Int64) -> String {
+        let text = String(dsid)
+        if text.count <= 4 { return text }
+        return "***" + String(text.suffix(4))
     }
 
     private static func withSockaddr(ip: String, port: UInt16,
