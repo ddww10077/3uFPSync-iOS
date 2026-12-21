@@ -39,7 +39,7 @@ final class AidClient {
             log("aid GenerateGrappa response: ret=true grappa=\(result.grappa.count) bytes session=\(result.sessionID) prefix=\(result.grappa.prefix(2).map { String(format: "%02x", $0) }.joined())")
             return result
         } catch {
-            log("aid GenerateGrappa response failed: \(response.prefix(160).flatMap { String(data: Data([$0]), encoding: .utf8) } ?? "")")
+            log("aid GenerateGrappa response failed: \(String(data: Data(response.prefix(160)), encoding: .utf8) ?? "")")
             throw Failure(message: String(format: L("aid 生成 Grappa 失败：%@"), String(error.localizedDescription)))
         }
     }
@@ -79,7 +79,7 @@ final class AidClient {
             log("aid GenerateRS response: ret=true rs=\(result.rs.count) bytes rsSig=\(result.rsSig.count) bytes")
             return result
         } catch {
-            log("aid GenerateRS response failed: \(response.prefix(160).flatMap { String(data: Data([$0]), encoding: .utf8) } ?? "")")
+            log("aid GenerateRS response failed: \(String(data: Data(response.prefix(160)), encoding: .utf8) ?? "")")
             throw Failure(message: String(format: L("aid 生成 afsync.rs 失败：%@"), String(error.localizedDescription)))
         }
     }
@@ -121,7 +121,7 @@ final class AidClient {
         guard let data = box.data else {
             throw Failure(message: String(format: L("aid 响应无效：%@"), String(label)))
         }
-        log("\(label) HTTP \(box.status) len=\(data.count)")
+        log("\(label) HTTP \(box.status) len=\(data.count) content-type=\(box.contentType ?? "?")")
         guard (200..<300).contains(box.status) else {
             throw Failure(message: String(format: L("aid 请求失败：HTTP %d"), Int(box.status)))
         }
