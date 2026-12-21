@@ -63,6 +63,7 @@ final class AidClient {
         log(String(format: L("aid GenerateRS POST %@ dsid=%lld cert=%d readyGrappa=%d rq=%d rqSig=%d"),
                    AidProtocol.generateRSPath, dsid, Int(certificate.count),
                    Int(readyGrappa.count), Int(rq.count), Int(rqSig.count)))
+        log("aid GenerateRS session=\(sessionID) guid=\(ThreeUPack.maskedUDID(udid)) guidLength=\(udid.count)")
         let body: Data
         do {
             body = try AidProtocol.makeGenerateRSBody(

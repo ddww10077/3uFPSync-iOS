@@ -323,7 +323,7 @@ expect(PairingRecord.detectKind(data: Data("not a plist".utf8)) == nil, "garbage
 
 let aidGrappaBody = try! AidProtocol.makeGenerateGrappaBody(udid: "00008110-000A1C2E0E61801E")
 let aidGrappaObject = try! JSONSerialization.jsonObject(with: aidGrappaBody) as! [String: Any]
-expect(aidGrappaObject["udid"] as? String == "00008110000A1C2E0E61801E", "aid request normalizes UDID")
+expect(aidGrappaObject["udid"] as? String == "00008110-000A1C2E0E61801E", "aid request preserves raw UDID")
 expectThrows("aid request rejects non-hex UDID") {
     _ = try AidProtocol.makeGenerateGrappaBody(udid: "not-a-udid")
 }
@@ -338,13 +338,14 @@ expectThrows("aid grappa invalid base64 throws") {
     _ = try AidProtocol.parseGenerateGrappaResponse(Data("{\"ret\":true,\"grappaData\":\"!!!\",\"grappa_session_id\":1}".utf8))
 }
 let aidRSBody = try! AidProtocol.makeGenerateRSBody(
-    deviceType: 332, keyTypeSupport: 1004, udid: "00008110000A1C2E0E61801E",
+    deviceType: 332, keyTypeSupport: 1004, udid: "00008110-000A1C2E0E61801E",
     certificate: Data([1, 2, 3]), readyGrappa: Data([4, 5, 6]),
     rq: Data([7, 8]), rqSig: Data([9]), sessionID: 3986876818, dsid: 0)
 let aidRSObject = try! JSONSerialization.jsonObject(with: aidRSBody) as! [String: Any]
 expect((aidRSObject["fair_device_type"] as? NSNumber)?.intValue == 332, "aid RS device type")
 expect((aidRSObject["KeyTypeSupportVersion"] as? NSNumber)?.intValue == 1004, "aid RS key type support")
 expect((aidRSObject["dsid"] as? NSNumber)?.int64Value == 0, "aid RS dsid=0 allowed")
+expect(aidRSObject["fair_play_guid"] as? String == "00008110-000A1C2E0E61801E", "aid RS preserves raw GUID")
 expect(aidRSObject["grappa"] as? String == Data([4, 5, 6]).base64EncodedString(), "aid RS grappa base64")
 let aidRS = try! AidProtocol.parseGenerateRSResponse(
     Data("{\"ret\":true,\"rs_data\":\"AQID\",\"rs_sig_data\":\"BAU=\"}".utf8))

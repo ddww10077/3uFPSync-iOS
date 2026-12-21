@@ -39,18 +39,18 @@ enum AidProtocol {
     static let generateGrappaPath = "/AppleRemoteAuth.aid/GenerateGrappa"
     static let generateRSPath = "/AppleRemoteAuth.aid/GenerateRS"
 
-    /// Same normalization as the 3u request path: remove dashes/whitespace,
-    /// require hex, preserve case.
-    static func normalizeUDID(_ raw: String) -> String? {
-        let value = raw
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: "-", with: "")
-        guard !value.isEmpty, value.allSatisfy({ $0.isHexDigit }) else { return nil }
+    /// aid's own client sends the raw UDID string returned by the device
+    /// (often with the 8-16 dash); keep that form so GenerateGrappa and
+    /// GenerateRS send the exact same GUID that the device used in `rq`.
+    static func aidUDID(_ raw: String) -> String? {
+        let value = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        let hex = value.replacingOccurrences(of: "-", with: "")
+        guard !value.isEmpty, !hex.isEmpty, hex.allSatisfy({ $0.isHexDigit }) else { return nil }
         return value
     }
 
     static func makeGenerateGrappaBody(udid: String) throws -> Data {
-        guard let normalized = normalizeUDID(udid) else {
+        guard let normalized = aidUDID(udid) else {
             throw Failure(message: "invalid UDID", kind: .invalidInput)
         }
         return try JSONSerialization.data(withJSONObject: ["udid": normalized],
@@ -88,7 +88,7 @@ enum AidProtocol {
                                    rqSig: Data,
                                    sessionID: Int64,
                                    dsid: Int64) throws -> Data {
-        guard let normalized = normalizeUDID(udid) else {
+        guard let normalized = aidUDID(udid) else {
             throw Failure(message: "invalid UDID", kind: .invalidInput)
         }
         guard sessionID >= 0 else {
