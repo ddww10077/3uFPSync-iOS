@@ -6,6 +6,21 @@
 
 English | [简体中文](README.md)
 
+> **Important Notice (2026-12-21)**
+>
+> The 3uTools authorization endpoints (`a1-s` / `a2-s.3u.com`) are currently unavailable, so new devices can no longer be authorized through 3u.
+>
+> We tried using aid (`aid.aidserv.cn`) as a replacement and published v1.0.5. Testing showed that the default account's FairPlay keybag on the public aid server does not match the 3uTools c1f2 account: aid authorization completes and IPAs install, but launching 3uTools c1f2 packages prompts "sign in with the Apple ID used to purchase" or crashes immediately. The public aid server has no SC Info for the c1f2 account, and `GenerateRS` only accepts a DSID rather than a FairPlay credential, so it cannot directly authorize c1f2 packages.
+>
+> Therefore **v1.0.5 has been deleted and `main` has been rolled back to v1.0.4**; the aid code remains only on experimental branches.
+>
+> Current status:
+> - Devices already authorized via 3u: unaffected; c1f2-encrypted IPAs can still be installed (Wi-Fi and loopback are still required).
+> - Unauthorized devices / devices after erase or restore: re-authorization is temporarily unavailable until the 3u endpoints return or another compatible authorization method is found.
+> - v1.0.4 remains available in Releases.
+>
+> We apologize for the confusion caused by v1.0.5.
+
 ## What This App Does
 
 - **Wireless pairing**: On iOS 27, you can pair directly from the phone itself, and the pairing code appears in the app and in the Dynamic Island; you can also import a remote pairing file generated on a computer.
