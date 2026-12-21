@@ -546,6 +546,10 @@ enum L10n {
     "aid 请求参数无效": "aid 請求參數無效",
     "已授权设备请点「重新授权」测试 aid。": "已授權裝置請點「重新授權」測試 aid。",
     "授权服务: %@": "授權服務: %@",
+            "授权服务": "授權服務",
+            "aid（默认）": "aid（預設）",
+            "3uTools（备用）": "3uTools（備用）",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "預設使用 aid 授權。3uTools 授權介面已無法使用，保留作備用；已授權裝置請點「重新授權」切換或刷新授權。",
         ],
         "en": [
             "源凭证": "Source credential",
@@ -1049,6 +1053,10 @@ enum L10n {
     "aid 请求参数无效": "invalid aid request parameters",
     "已授权设备请点「重新授权」测试 aid。": "On an already-authorized device, tap Re-authorize to test aid.",
     "授权服务: %@": "Authorization service: %@",
+            "授权服务": "Authorization Service",
+            "aid（默认）": "aid (default)",
+            "3uTools（备用）": "3uTools (fallback)",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "Uses aid authorization by default. The 3uTools authorization endpoint is unavailable and kept as a fallback; on an already-authorized device, tap Re-authorize to switch or refresh authorization.",
         ],
         "ja": [
             "源凭证": "ソース認証情報",
@@ -1552,6 +1560,10 @@ enum L10n {
     "aid 请求参数无效": "aid リクエストのパラメータが無効です",
     "已授权设备请点「重新授权」测试 aid。": "認証済みのデバイスでは「再認証」をタップして aid をテストしてください。",
     "授权服务: %@": "認証サービス: %@",
+            "授权服务": "認証サービス",
+            "aid（默认）": "aid（デフォルト）",
+            "3uTools（备用）": "3uTools（予備）",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "デフォルトでは aid 認証を使用します。3uTools 認証エンドポイントは利用できないため予備として残しています。認証済みのデバイスでは「再認証」をタップして切り替えまたは更新してください。",
         ],
         "ko": [
             "源凭证": "소스 자격 증명",
@@ -2055,6 +2067,10 @@ enum L10n {
     "aid 请求参数无效": "aid 요청 매개변수가 잘못되었습니다",
     "已授权设备请点「重新授权」测试 aid。": "이미 인증된 기기에서는 '재인증'을 눌러 aid를 테스트하세요.",
     "授权服务: %@": "인증 서비스: %@",
+            "授权服务": "인증 서비스",
+            "aid（默认）": "aid(기본값)",
+            "3uTools（备用）": "3uTools(대체)",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "기본적으로 aid 인증을 사용합니다. 3uTools 인증 엔드포인트는 사용할 수 없어 대체 옵션으로 유지합니다. 이미 인증된 기기에서는 '재인증'을 눌러 전환하거나 갱신하세요.",
         ],
         "es": [
             "源凭证": "Credencial de origen",
@@ -2558,6 +2574,10 @@ enum L10n {
     "aid 请求参数无效": "Parámetros de solicitud de aid no válidos",
     "已授权设备请点「重新授权」测试 aid。": "En un dispositivo ya autorizado, toca «Volver a autorizar» para probar aid.",
     "授权服务: %@": "Servicio de autorización: %@",
+            "授权服务": "Servicio de autorización",
+            "aid（默认）": "aid (predeterminado)",
+            "3uTools（备用）": "3uTools (respaldo)",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "Usa la autorización de aid de forma predeterminada. El punto final de autorización de 3uTools no está disponible y se mantiene como respaldo; en un dispositivo ya autorizado, toca «Volver a autorizar» para cambiar o actualizar la autorización.",
         ],
         "ar": [
             "源凭证": "بيانات اعتماد المصدر",
@@ -3061,6 +3081,10 @@ enum L10n {
     "aid 请求参数无效": "معلمات طلب aid غير صالحة",
     "已授权设备请点「重新授权」测试 aid。": "في الجهاز المفوّض مسبقًا، اضغط «إعادة التفويض» لاختبار aid.",
     "授权服务: %@": "خدمة التفويض: %@",
+            "授权服务": "خدمة التفويض",
+            "aid（默认）": "aid (افتراضي)",
+            "3uTools（备用）": "3uTools (احتياطي)",
+            "默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。": "يستخدم تفويض aid افتراضيًا. نقطة نهاية تفويض 3uTools غير متاحة وتُحفظ كخيار احتياطي؛ في الجهاز المفوّض مسبقًا اضغط «إعادة التفويض» للتبديل أو تحديث التفويض.",
         ],
     ]
 }

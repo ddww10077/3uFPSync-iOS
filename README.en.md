@@ -10,7 +10,7 @@ English | [简体中文](README.md)
 
 - **Wireless pairing**: On iOS 27, you can pair directly from the phone itself, and the pairing code appears in the app and in the Dynamic Island; you can also import a remote pairing file generated on a computer.
 - **Built-in loopback**: The app includes its own loopback tunnel, so you can reach local services without installing external apps such as LocalDevVPN or StikDebug (using an external loopback still works too).
-- **3u authorization**: Tap install or "Re-authorize", and the app automatically syncs authorization with the 3u server and writes 3u's FairPlay authorization into this phone, so the phone recognizes the 3u-encrypted apps described below. If the device is already authorized, installing other 3u-encrypted IPAs automatically skips online authorization and installs directly using the device's existing authorization; if the device authorization becomes invalid, the app automatically re-authorizes and retries.
+- **Device authorization (aid, 3uTools fallback)**: Tap install or "Re-authorize", and the app uses the aid authorization service by default to run AirFair sync and write c1f2 FairPlay authorization into this phone, so the phone recognizes the c1f2-encrypted apps described below. The 3uTools authorization endpoint is currently unavailable and can be selected as a fallback under "Settings → Authorization Service". If the device is already authorized, installing other c1f2-encrypted IPAs automatically skips online authorization and installs directly using the device's existing authorization; if the device authorization becomes invalid, the app automatically re-authorizes and retries.
 - **Open IPAs from other apps**: uses the system "Open In / Share to 3uFPSync-iOS" document type (the IPA UTI is `com.apple.itunes.ipa`, `LSSupportsOpeningDocumentsInPlace=false`); tapping 3uFPSync-iOS from Files, QQ, etc. opens the main app directly and imports/selects the IPA automatically, without a share extension or App Group.
 - **One-tap LocalDevVPN install**: The app bundles a pre-processed LocalDevVPN installer; if LocalDevVPN is already installed on the phone, it is skipped automatically and not installed again.
 - **Install encrypted IPAs downloaded with 3uTools**: On the "Install" page, choose an encrypted IPA downloaded with 3uTools, and the app processes and installs it automatically (provided the package's SINF can be opened with 3u/c1f2 credentials and its format is compatible; upstream has only tested the LocalDevVPN sample in practice, and other apps have not been individually verified). You can select multiple IPAs at once, previously imported IPAs are remembered, multiple selected IPAs can be installed together in a batch, and IPAs can also be imported by sharing from another app or opening with another app.
@@ -31,7 +31,7 @@ English | [简体中文](README.md)
 - An IPA that has already been decrypted and has no `SC_Info/*.sinf`.
 - Apps that are too old or incompatible with this phone (they may install but fail to open).
 
-**Why?** The key (keybag entry) written into the phone by 3u authorization corresponds to the c1f2 credentials. Only packages encrypted with c1f2 can be converted by the app into a format that matches this key; packages encrypted with another account's key do not have the original key and cannot be converted.
+**Why?** The key (keybag entry) written into the phone by device authorization corresponds to the c1f2 credentials. Only packages encrypted with c1f2 can be converted by the app into a format that matches this key; packages encrypted with another account's key do not have the original key and cannot be converted.
 
 ## About the Source Credential
 
@@ -48,6 +48,13 @@ English | [简体中文](README.md)
 3. To install LocalDevVPN, tap "Install LocalDevVPN"; to install other 3u-encrypted IPAs, tap "Choose IPA File" (multiple selection is supported, and you can also share IPAs in from other apps), check the IPAs you want in the imported list, and then tap "Install IPA"; multiple IPAs are installed one after another in a batch.
 4. During installation you can follow the progress of each stage; if it fails, the specific reason is shown, and the log is available under "Settings → Install Log".
 
+## About the Authorization Service
+
+- **aid authorization** (`aid.aidserv.cn`) is used by default for first-time authorization / re-authorization. On-device testing confirmed that after aid authorization, c1f2-encrypted 3uTools packages can be installed.
+- **The 3uTools authorization endpoint (a1-s / a2-s.3u.com) is currently unavailable**; the app keeps a "3uTools (fallback)" option in case it returns.
+- `aid DSID` defaults to 0, which asks the aid server to use its default account; normally it does not need to be changed.
+- After authorization succeeds, later installs of c1f2-encrypted IPAs skip online authorization and do not depend on the authorization service; only a new device, an erased/restored device, or a manual "Re-authorize" needs online authorization.
+
 ## Does the Authorization Stay Valid?
 
 - Once written, the authorization is **not lost by an ordinary reboot, a system update, or uninstalling and reinstalling the app**.
@@ -58,7 +65,7 @@ English | [简体中文](README.md)
 
 - Installation requires a **remote pairing record** (wireless pairing or an imported remote pairing file); a traditional lockdown pairing file can only be used to read information, not to complete installation.
 - Encrypted IPAs whose `priv` can be opened with **c1f2 credentials or the source credential entered in Settings**, and whose SINF format is compatible, are supported. Regular packages downloaded from 3uTools fall into the first category; SINF versions/structures may differ between apps and have not been verified individually. Original packages without a matching source credential, already-decrypted packages, and packages with a special or unreadable SINF format do not work.
-- The 3u service (`a2-s.3u.com`) must be available, and the device must already be authorized.
+- First-time authorization / re-authorization requires the aid service (`aid.aidserv.cn`) to be available; the 3uTools authorization endpoint is currently unavailable and kept only as a fallback.
 - The first time the built-in loopback is turned on, you must allow the VPN configuration in the system prompt; when re-signing the IPA, you must include the entitlements described below.
 - If the built-in loopback VPN is running on the phone during installation, turn it off before installing the new app version.
 

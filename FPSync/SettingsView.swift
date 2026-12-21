@@ -8,7 +8,7 @@ struct SettingsView: View {
     @AppStorage("lockdownPort") private var lockdownPort = "62078"
     @AppStorage("remotePairingPort") private var remotePairingPort = "49152"
     @AppStorage("appLanguage") private var appLanguage = "system"
-    @AppStorage("authProvider") private var authProvider = "threeu"
+    @AppStorage("authProvider") private var authProvider = "aid"
     @AppStorage("aidDSID") private var aidDSID = "0"
     @State private var sourceCredential = ""
     @State private var showPairingImporter = false
@@ -160,9 +160,9 @@ struct SettingsView: View {
 
     private var authProviderSection: some View {
         Section {
-            Picker(L("授权服务（实验）"), selection: $authProvider) {
-                Text(L("3uTools（默认）")).tag("threeu")
-                Text(L("aid（实验）")).tag("aid")
+            Picker(L("授权服务"), selection: $authProvider) {
+                Text(L("aid（默认）")).tag("aid")
+                Text(L("3uTools（备用）")).tag("threeu")
             }
             .pickerStyle(.menu)
             if authProvider == "aid" {
@@ -180,12 +180,9 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(L("授权服务（实验）"))
+            Text(L("授权服务"))
         } footer: {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(L("默认使用 3uTools 授权。aid 是实验性替代接口，仅用于验证，可能与 3u 的 c1f2 凭证不兼容。"))
-                Text(L("已授权设备请点「重新授权」测试 aid。"))
-            }
+            Text(L("默认使用 aid 授权。3uTools 授权接口已不可用，保留作备用；已授权设备请点「重新授权」切换或刷新授权。"))
         }
     }
 

@@ -780,7 +780,7 @@ final class InstallViewModel: ObservableObject {
         let rawSourceCredential = CredentialStore.load()
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let provider = InstallEngine.AuthProvider(
-            rawValue: defaults.string(forKey: "authProvider") ?? "threeu") ?? .threeU
+            rawValue: defaults.string(forKey: "authProvider") ?? "aid") ?? .aid
         let rawAidDSID = (defaults.string(forKey: "aidDSID") ?? "0")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         let aidDSID = max(0, Int64(rawAidDSID) ?? 0)
@@ -833,7 +833,7 @@ final class InstallViewModel: ObservableObject {
         header.append(String(format: L("内置回环: %@"), String(loopback.isAvailable ? loopback.statusTitle : L("不可用")))
             + String(format: L("（配对端口探测：%@）"), String(loopback.tunnelReachable ? L("可达") : L("不可达"))))
         header.append(String(format: L("Wi-Fi: %@"), String(RemotePairingPortResolver.hasWiFiInterface() ? L("已连接") : L("未连接"))))
-        let provider = UserDefaults.standard.string(forKey: "authProvider") ?? "threeu"
+        let provider = UserDefaults.standard.string(forKey: "authProvider") ?? "aid"
         var authLine = String(format: L("授权服务: %@"), provider)
         if provider == "aid" {
             authLine += " (DSID \(UserDefaults.standard.string(forKey: "aidDSID") ?? "0"))"
