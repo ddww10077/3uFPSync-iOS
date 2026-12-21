@@ -8,6 +8,8 @@ struct SettingsView: View {
     @AppStorage("lockdownPort") private var lockdownPort = "62078"
     @AppStorage("remotePairingPort") private var remotePairingPort = "49152"
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @AppStorage("authProvider") private var authProvider = "threeu"
+    @AppStorage("aidDSID") private var aidDSID = "0"
     @State private var sourceCredential = ""
     @State private var showPairingImporter = false
     @State private var showClearConfirmation = false
@@ -18,6 +20,7 @@ struct SettingsView: View {
                 aboutSection
                 languageSection
                 credentialSection
+                authProviderSection
                 pairingSection
                 authorizationSection
                 loopbackSection
@@ -151,6 +154,45 @@ struct SettingsView: View {
         let value = sourceCredential.trimmingCharacters(in: .whitespacesAndNewlines)
         if value.isEmpty { return true }
         return value.count == 32 && value.allSatisfy { $0.isHexDigit }
+    }
+
+    // MARK: - Auth provider (experimental)
+
+    private var authProviderSection: some View {
+        Section {
+            Picker(L("授权服务（实验）"), selection: $authProvider) {
+                Text(L("3uTools（默认）")).tag("threeu")
+                Text(L("aid（实验）")).tag("aid")
+            }
+            .pickerStyle(.menu)
+            if authProvider == "aid" {
+                LabeledContent(L("aid DSID（默认 0）")) {
+                    TextField("0", text: $aidDSID)
+                        .keyboardType(.numberPad)
+                        .multilineTextAlignment(.trailing)
+                        .font(.technical)
+                }
+                if !aidDSIDIsValid {
+                    Label(L("aid DSID 需为非负整数。"), systemImage: "exclamationmark.triangle.fill")
+                        .font(.rowCaption)
+                        .foregroundStyle(Theme.warning)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        } header: {
+            Text(L("授权服务（实验）"))
+        } footer: {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("默认使用 3uTools 授权。aid 是实验性替代接口，仅用于验证，可能与 3u 的 c1f2 凭证不兼容。"))
+                Text(L("已授权设备请点「重新授权」测试 aid。"))
+            }
+        }
+    }
+
+    private var aidDSIDIsValid: Bool {
+        let value = aidDSID.trimmingCharacters(in: .whitespacesAndNewlines)
+        if value.isEmpty { return true }
+        return value.allSatisfy({ $0.isNumber }) && Int64(value) != nil
     }
 
     // MARK: - Pairing

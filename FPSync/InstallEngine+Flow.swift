@@ -147,13 +147,17 @@ extension InstallEngine {
             let skipAuth = source != .reauthorize && configuration.skipAuthorization
             if skipAuth {
                 stageEvent(.authorize, L("使用已保存的设备授权"))
+                log("授权服务=\(configuration.authProvider.rawValue)" + (configuration.authProvider == .aid ? " aidDSID=\(configuration.aidDSID)" : ""))
                 log(L("已授权，跳过 step2 / ATC / step3 在线认证"))
                 onEvent(.progress(1.0))
                 try checkCancelled()
             } else {
                 try performAuthorization(adapter: adapter, handshake: handshake, afc: afc,
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
-                                         keyTypeSupport: keyTypeSupport, cancelToken: cancelToken,
+                                         keyTypeSupport: keyTypeSupport,
+                                         authProvider: configuration.authProvider,
+                                         aidDSID: configuration.aidDSID,
+                                         cancelToken: cancelToken,
                                          announceProgress: true, stageEvent: stageEvent,
                                          log: log, onEvent: onEvent)
                 try checkCancelled()
@@ -262,11 +266,15 @@ extension InstallEngine {
             do {
                 skipped = try runInstall()
             } catch let failure as InstallFailure where skipAuth && isKeybagMismatch(failure.message) {
+                log(String(format: L("安装失败：%@"), String(failure.message)))
                 log(L("安装提示 keybag 授权不匹配，回退完整授权同步后重试"))
                 stageEvent(.install, L("授权失效，正在重新授权并重试…"))
                 try performAuthorization(adapter: adapter, handshake: handshake, afc: afc,
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
-                                         keyTypeSupport: keyTypeSupport, cancelToken: cancelToken,
+                                         keyTypeSupport: keyTypeSupport,
+                                         authProvider: configuration.authProvider,
+                                         aidDSID: configuration.aidDSID,
+                                         cancelToken: cancelToken,
                                          announceProgress: false, stageEvent: stageEvent,
                                          log: log, onEvent: onEvent)
                 try checkCancelled()
@@ -301,7 +309,10 @@ extension InstallEngine {
     private static func performAuthorization(adapter: OpaquePointer, handshake: OpaquePointer,
                                              afc: OpaquePointer, udid: String,
                                              fpCert: Data, fpDeviceType: UInt32,
-                                             keyTypeSupport: UInt32, cancelToken: CancelToken,
+                                             keyTypeSupport: UInt32,
+                                             authProvider: InstallEngine.AuthProvider,
+                                             aidDSID: Int64,
+                                             cancelToken: CancelToken,
                                              announceProgress: Bool,
                                              stageEvent: (InstallStage, String) -> Void,
                                              log: @escaping (String) -> Void,
@@ -312,10 +323,30 @@ extension InstallEngine {
         func progress(_ value: Double) {
             if announceProgress { onEvent(.progress(value)) }
         }
-        if announceProgress { stageEvent(.authorize, L("正在向 3u 验证设备…")) }
-        let threeU = ThreeUClient()
-        let step2 = try threeU.step2(udid: udid, log: log)
-        log(String(format: L("step2 通过：value=0x%08x Grappa %d 字节"), step2.value, step2.grappa.count))
+
+        log("授权服务=\(authProvider.rawValue)" + (authProvider == .aid ? " aidDSID=\(aidDSID)" : ""))
+        let threeU: ThreeUClient? = authProvider == .threeU ? ThreeUClient() : nil
+        let aid: AidClient? = authProvider == .aid ? AidClient() : nil
+        var step2Value: UInt32 = 0
+        var aidSessionID: Int64 = 0
+        let hostGrappa: Data
+
+        if let threeU {
+            if announceProgress { stageEvent(.authorize, L("正在向 3u 验证设备…")) }
+            let step2 = try threeU.step2(udid: udid, log: log)
+            log(String(format: L("step2 通过：value=0x%08x Grappa %d 字节"), step2.value, step2.grappa.count))
+            step2Value = step2.value
+            hostGrappa = step2.grappa
+        } else if let aid {
+            if announceProgress { stageEvent(.authorize, L("正在向 aid 验证设备…")) }
+            let grappa = try aid.generateGrappa(udid: udid, log: log)
+            log(String(format: L("aid GenerateGrappa 通过：Grappa %d 字节（session %lld）"),
+                       Int(grappa.grappa.count), grappa.sessionID))
+            aidSessionID = grappa.sessionID
+            hostGrappa = grappa.grappa
+        } else {
+            throw InstallFailure(message: L("授权服务配置无效"))
+        }
         progress(0.25)
         try checkCancelled()
 
@@ -331,7 +362,7 @@ extension InstallEngine {
         defer { if let atcStreamRaw { idevice_stream_free(atcStreamRaw) } }
 
         let atcConnection = AtcConnection(adapterStream: atcStream, log: log)
-        let atcResult = AtcHandshake.run(connection: atcConnection, grappa: step2.grappa,
+        let atcResult = AtcHandshake.run(connection: atcConnection, grappa: hostGrappa,
                                          timeout: 30, cancelToken: cancelToken,
                                          rsdCheckinLabel: "3uFPSync", log: log)
         let outcome: AtcHandshake.Outcome
@@ -351,17 +382,45 @@ extension InstallEngine {
         log(String(format: L("读取 afsync.rq=%d 字节，afsync.rq.sig=%d 字节"), Int(rq.count), Int(rqSig.count)))
         progress(0.65)
 
-        if announceProgress { stageEvent(.authorize, L("正在提交 step3 授权…")) }
-        let step3 = try threeU.step3(deviceType: fpDeviceType, keyTypeSupport: keyTypeSupport,
-                                     step2Value: step2.value, udid: udid,
-                                     certificate: fpCert, readyGrappa: readyGrappa,
-                                     rq: rq, rqSig: rqSig, log: log)
-        if !step3.crcMatches { log(L("警告：step3 响应 CRC 不匹配（继续）")) }
-        log(String(format: L("step3 通过：afsync.rs=%d 字节，afsync.rs.sig=%d 字节"), Int(step3.rs.count), Int(step3.rsSig.count)))
+        let rs: Data
+        let rsSig: Data
+        var numbers: Data? = nil
+
+        if let threeU {
+            if announceProgress { stageEvent(.authorize, L("正在提交 step3 授权…")) }
+            let step3 = try threeU.step3(deviceType: fpDeviceType, keyTypeSupport: keyTypeSupport,
+                                         step2Value: step2Value, udid: udid,
+                                         certificate: fpCert, readyGrappa: readyGrappa,
+                                         rq: rq, rqSig: rqSig, log: log)
+            if !step3.crcMatches { log(L("警告：step3 响应 CRC 不匹配（继续）")) }
+            log(String(format: L("step3 通过：afsync.rs=%d 字节，afsync.rs.sig=%d 字节"),
+                       Int(step3.rs.count), Int(step3.rsSig.count)))
+            rs = step3.rs
+            rsSig = step3.rsSig
+            numbers = step3.numbers
+        } else if let aid {
+            if announceProgress { stageEvent(.authorize, L("正在提交 aid 生成 afsync.rs…")) }
+            let step3 = try aid.generateRS(deviceType: fpDeviceType,
+                                           keyTypeSupport: keyTypeSupport,
+                                           udid: udid,
+                                           certificate: fpCert,
+                                           readyGrappa: readyGrappa,
+                                           rq: rq,
+                                           rqSig: rqSig,
+                                           sessionID: aidSessionID,
+                                           dsid: aidDSID,
+                                           log: log)
+            log(String(format: L("aid GenerateRS 通过：afsync.rs=%d 字节，afsync.rs.sig=%d 字节"),
+                       Int(step3.rs.count), Int(step3.rsSig.count)))
+            rs = step3.rs
+            rsSig = step3.rsSig
+        } else {
+            throw InstallFailure(message: L("授权服务配置无效"))
+        }
         progress(0.8)
 
-        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: step3.rs)
-        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: step3.rsSig)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs", data: rs)
+        try AfcIO.writeFile(client: afc, path: "/AirFair/sync/afsync.rs.sig", data: rsSig)
         log(L("已写入 /AirFair/sync/afsync.rs 与 .sig"))
 
         switch AtcHandshake.finishSync(connection: atcConnection, cancelToken: cancelToken, log: log) {
@@ -370,8 +429,12 @@ extension InstallEngine {
         case .failure(let failure):
             throw InstallFailure(message: failure.message)
         }
-        log(L("授权同步完成") + (step3.numbers.isEmpty ? ""
-            : "（auth numbers: \(String(decoding: step3.numbers, as: UTF8.self))）"))
+        if let numbers {
+            let suffix = numbers.isEmpty ? "" : "（auth numbers: \(String(decoding: numbers, as: UTF8.self))）"
+            log(L("授权同步完成") + suffix)
+        } else {
+            log(L("aid 授权同步完成"))
+        }
         progress(1.0)
         onEvent(.authorized(udid: udid))
         idevice_stream_free(atcStream)
