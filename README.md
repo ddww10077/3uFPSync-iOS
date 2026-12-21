@@ -89,8 +89,12 @@ GitHub Actions 固定使用 Xcode 27，先跑协议测试和 IPA 测试，再构
 
 ## 致谢
 
-协议研究来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+- 协议研究与 3uTools/c1f2 流程来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+- aid 授权协议、aid-cli 与示例 IPA（`h1.0.25.ipa`、`tonbu11.1.0.ipa`、`ChatGPT 1.2023.21 1.ipa`）来自 [aidserv/aid](https://github.com/aidserv/aid)（Apache-2.0）。
+- 底层设备通信使用 [jkcoxson/idevice](https://github.com/jkcoxson/idevice)（MIT）；SINF 格式参考 [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) 和 [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo)。
 
 ## 许可
 
-MIT。见 [LICENSE](LICENSE)。
+本仓库以 MIT 许可发布，见 [LICENSE](LICENSE)。
+
+aid 相关协议、工具与示例 IPA 来自 [aidserv/aid](https://github.com/aidserv/aid)，遵循 Apache License 2.0；内置 LocalDevVPN IPA 来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)，遵循其仓库许可。
