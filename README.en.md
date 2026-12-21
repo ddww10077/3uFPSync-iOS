@@ -6,20 +6,32 @@
 
 English | [简体中文](README.md)
 
-> **Important Notice (2026-12-21)**
+> **Important Notice: aid mode installs only aid-native packages (1.0.6)**
 >
-> The 3uTools authorization endpoints (`a1-s` / `a2-s.3u.com`) are currently unavailable, so new devices can no longer be authorized through 3u.
+> The new build separates the two channels explicitly via **Settings → Auth Service** and checks the SINF selectors before installing:
+> - **aid mode**: only installs **aid-native packages** — original encrypted App Store IPAs (not decrypted or repackaged, SINF selector is not c1f2 `e3cfae50 / 00000002`) whose `iTunesMetadata.plist` contains `DSPersonID` / `PurchaserID` (nested `downloadInfo.accountInfo.DSPersonID` is supported). The app reads the DSID automatically, authorizes via aid, and installs the package **as-is without repackaging SINF**.
+> - **3uTools mode**: only installs c1f2 / 3uTools packages with c1f2 repackaging. The 3uTools auth endpoint is still unavailable and this mode is kept for already-authorized devices.
+> - A channel/package mismatch, mixed SINF selectors, or an IPA without SINF is rejected with a clear message.
 >
-> We tried using aid (`aid.aidserv.cn`) as a replacement and published v1.0.5. Testing showed that the default account's FairPlay keybag on the public aid server does not match the 3uTools c1f2 account: aid authorization completes and IPAs install, but launching 3uTools c1f2 packages prompts "sign in with the Apple ID used to purchase" or crashes immediately. The public aid server has no SC Info for the c1f2 account, and `GenerateRS` only accepts a DSID rather than a FairPlay credential, so it cannot directly authorize c1f2 packages.
+> **Upstream test repository and sample IPAs**
+> - aid upstream repository: [aidserv/aid](https://github.com/aidserv/aid)
+> - v2.6.1 release (contains sample IPAs): [aid_v2.6.1.zip](https://github.com/aidserv/aid/releases/download/v2.6.1/aid_v2.6.1.zip)
+> - Original encrypted samples: `h1.0.25.ipa` (DSID 18337962755), `tonbu11.1.0.ipa` (DSID 18337203647), `ChatGPT 1.2023.21 1.ipa` (DSID 18337203647)
+> - Import them directly, choose **aid**, leave aid DSID as 0; the app reads each package's metadata DSID automatically and authorizes through aid. Do not repackage them with 3uTools.
 >
-> Therefore **v1.0.5 has been deleted and `main` has been rolled back to v1.0.4**; the aid code remains only on experimental branches.
+> **How to make your own IPA usable with aid**
+> 1. Install iTunes on Windows, sign in with your Apple ID, and choose Authorize This Computer.
+> 2. Take `aid-cli.exe` from [aidserv/aid v2.7.1](https://github.com/aidserv/aid/releases/tag/v2.7.1) (or the v2.6.1 package) and run `aid-cli push` to upload that Apple ID's SC Info to the aid server.
+> 3. Download the target app's **original encrypted IPA** from iTunes with the same Apple ID; do not decrypt it or modify its SINF.
+> 4. Import it into 3uFPSync-iOS, select **aid**, leave aid DSID as 0, and install. The app reads the IPA DSID, authorizes with aid, and installs it as-is. The IPA is now aid-native and can be installed on other devices without sharing the Apple ID.
 >
-> Current status:
-> - Devices already authorized via 3u: unaffected; c1f2-encrypted IPAs can still be installed (Wi-Fi and loopback are still required).
-> - Unauthorized devices / devices after erase or restore: re-authorization is temporarily unavailable until the 3u endpoints return or another compatible authorization method is found.
-> - v1.0.4 remains available in Releases.
+> **Packages that cannot use aid**
+> - c1f2 / 3uTools packages (SINF `e3cfae50 / 00000002`): aid mode rejects them; switch to 3uTools mode.
+> - Decrypted IPAs or IPAs without `SC_Info/*.sinf`.
+> - IPAs without an `iTunesMetadata.plist` DSID (unless you know the account DSID and enter it manually).
+> - The bundled LocalDevVPN is still a c1f2 package and is rejected in aid mode; use 3uTools mode or import an original aid LocalDevVPN IPA separately.
 >
-> We apologize for the confusion caused by v1.0.5.
+> aid is not a generic crack: it only authorizes original encrypted IPAs belonging to an account whose SC Info exists on the aid server. The 3uFPSync upstream repository is [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync); its LocalDevVPN sample follows the c1f2 route.
 
 ## What This App Does
 
