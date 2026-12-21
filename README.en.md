@@ -89,8 +89,12 @@ Underlying device communication uses the FFI from [jkcoxson/idevice](https://git
 
 ## Credits
 
-Protocol research comes from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); the bundled LocalDevVPN IPA comes from that repository.
+- Protocol research and the 3uTools/c1f2 flow come from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); the bundled LocalDevVPN IPA comes from that repository.
+- The aid authorization protocol, aid-cli, and sample IPAs (`h1.0.25.ipa`, `tonbu11.1.0.ipa`, `ChatGPT 1.2023.21 1.ipa`) come from [aidserv/aid](https://github.com/aidserv/aid) (Apache-2.0).
+- Underlying device communication uses [jkcoxson/idevice](https://github.com/jkcoxson/idevice) (MIT); the SINF format references [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) and [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo).
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+This repository is released under the MIT License. See [LICENSE](LICENSE).
+
+The aid protocol, tools, and sample IPAs come from [aidserv/aid](https://github.com/aidserv/aid) under the Apache License 2.0; the bundled LocalDevVPN IPA comes from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) under that repository's license.
