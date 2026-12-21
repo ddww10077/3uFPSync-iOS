@@ -35,8 +35,11 @@ final class AidClient {
         let response = try post(path: AidProtocol.generateGrappaPath, body: body,
                                 label: "aid GenerateGrappa", log: log)
         do {
-            return try AidProtocol.parseGenerateGrappaResponse(response)
+            let result = try AidProtocol.parseGenerateGrappaResponse(response)
+            log("aid GenerateGrappa response: ret=true grappa=\(result.grappa.count) bytes session=\(result.sessionID) prefix=\(result.grappa.prefix(2).map { String(format: "%02x", $0) }.joined())")
+            return result
         } catch {
+            log("aid GenerateGrappa response failed: \(response.prefix(160).flatMap { String(data: Data([$0]), encoding: .utf8) } ?? "")")
             throw Failure(message: String(format: L("aid 生成 Grappa 失败：%@"), String(error.localizedDescription)))
         }
     }
@@ -72,8 +75,11 @@ final class AidClient {
         let response = try post(path: AidProtocol.generateRSPath, body: body,
                                 label: "aid GenerateRS", log: log)
         do {
-            return try AidProtocol.parseGenerateRSResponse(response)
+            let result = try AidProtocol.parseGenerateRSResponse(response)
+            log("aid GenerateRS response: ret=true rs=\(result.rs.count) bytes rsSig=\(result.rsSig.count) bytes")
+            return result
         } catch {
+            log("aid GenerateRS response failed: \(response.prefix(160).flatMap { String(data: Data([$0]), encoding: .utf8) } ?? "")")
             throw Failure(message: String(format: L("aid 生成 afsync.rs 失败：%@"), String(error.localizedDescription)))
         }
     }
@@ -97,7 +103,10 @@ final class AidClient {
         let task = session.dataTask(with: request) { data, response, error in
             box.data = data
             box.error = error
-            if let http = response as? HTTPURLResponse { box.status = http.statusCode }
+            if let http = response as? HTTPURLResponse {
+                box.status = http.statusCode
+                box.contentType = http.value(forHTTPHeaderField: "Content-Type")
+            }
             semaphore.signal()
         }
         task.resume()
@@ -123,5 +132,6 @@ final class AidClient {
         var data: Data?
         var error: Error?
         var status = 0
+        var contentType: String?
     }
 }

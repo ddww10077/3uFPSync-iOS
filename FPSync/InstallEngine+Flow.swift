@@ -269,7 +269,10 @@ extension InstallEngine {
                 stageEvent(.install, L("授权失效，正在重新授权并重试…"))
                 try performAuthorization(adapter: adapter, handshake: handshake, afc: afc,
                                          udid: udid, fpCert: fpCert, fpDeviceType: fpDeviceType,
-                                         keyTypeSupport: keyTypeSupport, cancelToken: cancelToken,
+                                         keyTypeSupport: keyTypeSupport,
+                                         authProvider: configuration.authProvider,
+                                         aidDSID: configuration.aidDSID,
+                                         cancelToken: cancelToken,
                                          announceProgress: false, stageEvent: stageEvent,
                                          log: log, onEvent: onEvent)
                 try checkCancelled()
@@ -319,6 +322,7 @@ extension InstallEngine {
             if announceProgress { onEvent(.progress(value)) }
         }
 
+        log("授权服务=\(authProvider.rawValue)" + (authProvider == .aid ? " aidDSID=\(aidDSID)" : ""))
         let threeU: ThreeUClient? = authProvider == .threeU ? ThreeUClient() : nil
         let aid: AidClient? = authProvider == .aid ? AidClient() : nil
         var step2Value: UInt32 = 0
