@@ -147,6 +147,7 @@ extension InstallEngine {
             let skipAuth = source != .reauthorize && configuration.skipAuthorization
             if skipAuth {
                 stageEvent(.authorize, L("使用已保存的设备授权"))
+                log("授权服务=\(configuration.authProvider.rawValue)" + (configuration.authProvider == .aid ? " aidDSID=\(configuration.aidDSID)" : ""))
                 log(L("已授权，跳过 step2 / ATC / step3 在线认证"))
                 onEvent(.progress(1.0))
                 try checkCancelled()
@@ -265,6 +266,7 @@ extension InstallEngine {
             do {
                 skipped = try runInstall()
             } catch let failure as InstallFailure where skipAuth && isKeybagMismatch(failure.message) {
+                log(String(format: L("安装失败：%@"), String(failure.message)))
                 log(L("安装提示 keybag 授权不匹配，回退完整授权同步后重试"))
                 stageEvent(.install, L("授权失效，正在重新授权并重试…"))
                 try performAuthorization(adapter: adapter, handshake: handshake, afc: afc,
@@ -427,8 +429,9 @@ extension InstallEngine {
         case .failure(let failure):
             throw InstallFailure(message: failure.message)
         }
-        if let numbers, !numbers.isEmpty {
-            log(L("授权同步完成") + "（auth numbers: \(String(decoding: numbers, as: UTF8.self))）")
+        if let numbers {
+            let suffix = numbers.isEmpty ? "" : "（auth numbers: \(String(decoding: numbers, as: UTF8.self))）"
+            log(L("授权同步完成") + suffix)
         } else {
             log(L("aid 授权同步完成"))
         }

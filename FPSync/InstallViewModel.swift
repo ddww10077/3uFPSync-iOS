@@ -833,6 +833,12 @@ final class InstallViewModel: ObservableObject {
         header.append(String(format: L("内置回环: %@"), String(loopback.isAvailable ? loopback.statusTitle : L("不可用")))
             + String(format: L("（配对端口探测：%@）"), String(loopback.tunnelReachable ? L("可达") : L("不可达"))))
         header.append(String(format: L("Wi-Fi: %@"), String(RemotePairingPortResolver.hasWiFiInterface() ? L("已连接") : L("未连接"))))
+        let provider = UserDefaults.standard.string(forKey: "authProvider") ?? "threeu"
+        var authLine = String(format: L("授权服务: %@"), provider)
+        if provider == "aid" {
+            authLine += " (DSID \(UserDefaults.standard.string(forKey: "aidDSID") ?? "0"))"
+        }
+        header.append(authLine)
         header.append(String(format: L("导出时间: %@"), String(DateFormatter.localizedString(from: Date(), dateStyle: .medium, timeStyle: .medium))))
         header.append(String(repeating: "-", count: 36))
         return (header + [logText]).joined(separator: "\n")

@@ -9,8 +9,20 @@ import Foundation
 ///   afsync.rs/.sig -> FinishedSyncingMetadata.
 enum AidProtocol {
     struct Failure: LocalizedError {
+        enum Kind {
+            case invalidInput
+            case serverRejected
+            case invalidResponse
+        }
+
         let message: String
+        var kind: Kind = .invalidResponse
         var errorDescription: String? { message }
+
+        init(message: String, kind: Kind = .invalidResponse) {
+            self.message = message
+            self.kind = kind
+        }
     }
 
     struct GrappaResult {
@@ -39,7 +51,7 @@ enum AidProtocol {
 
     static func makeGenerateGrappaBody(udid: String) throws -> Data {
         guard let normalized = normalizeUDID(udid) else {
-            throw Failure(message: "invalid UDID")
+            throw Failure(message: "invalid UDID", kind: .invalidInput)
         }
         return try JSONSerialization.data(withJSONObject: ["udid": normalized],
                                           options: [.sortedKeys])
@@ -48,21 +60,21 @@ enum AidProtocol {
     static func parseGenerateGrappaResponse(_ data: Data) throws -> GrappaResult {
         let object = try parseJSONObject(data)
         guard boolValue(object["ret"]) == true else {
-            throw Failure(message: serverMessage(object) ?? "server returned ret=false")
+            throw Failure(message: serverMessage(object) ?? "server returned ret=false", kind: .serverRejected)
         }
         guard let encoded = object["grappaData"] as? String,
               let grappa = Data(base64Encoded: encoded) else {
-            throw Failure(message: "missing or invalid grappaData")
+            throw Failure(message: "missing or invalid grappaData", kind: .invalidResponse)
         }
         guard !grappa.isEmpty else {
-            throw Failure(message: "empty grappaData")
+            throw Failure(message: "empty grappaData", kind: .invalidResponse)
         }
         guard let sessionNumber = object["grappa_session_id"] as? NSNumber else {
-            throw Failure(message: "missing grappa_session_id")
+            throw Failure(message: "missing grappa_session_id", kind: .invalidResponse)
         }
         let sessionID = sessionNumber.int64Value
         guard sessionID >= 0 else {
-            throw Failure(message: "invalid grappa_session_id")
+            throw Failure(message: "invalid grappa_session_id", kind: .invalidInput)
         }
         return GrappaResult(grappa: grappa, sessionID: sessionID)
     }
@@ -77,16 +89,16 @@ enum AidProtocol {
                                    sessionID: Int64,
                                    dsid: Int64) throws -> Data {
         guard let normalized = normalizeUDID(udid) else {
-            throw Failure(message: "invalid UDID")
+            throw Failure(message: "invalid UDID", kind: .invalidInput)
         }
         guard sessionID >= 0 else {
-            throw Failure(message: "invalid grappa_session_id")
+            throw Failure(message: "invalid grappa_session_id", kind: .invalidInput)
         }
         guard dsid >= 0 else {
-            throw Failure(message: "invalid dsid")
+            throw Failure(message: "invalid dsid", kind: .invalidInput)
         }
         guard !certificate.isEmpty, !readyGrappa.isEmpty, !rq.isEmpty, !rqSig.isEmpty else {
-            throw Failure(message: "missing FairPlay/AirFair input")
+            throw Failure(message: "missing FairPlay/AirFair input", kind: .invalidInput)
         }
         let object: [String: Any] = [
             "rq_data": rq.base64EncodedString(),
@@ -105,14 +117,14 @@ enum AidProtocol {
     static func parseGenerateRSResponse(_ data: Data) throws -> Step3Result {
         let object = try parseJSONObject(data)
         guard boolValue(object["ret"]) == true else {
-            throw Failure(message: serverMessage(object) ?? "server returned ret=false")
+            throw Failure(message: serverMessage(object) ?? "server returned ret=false", kind: .serverRejected)
         }
         guard let rsString = object["rs_data"] as? String,
               let rsSigString = object["rs_sig_data"] as? String,
               let rs = Data(base64Encoded: rsString),
               let rsSig = Data(base64Encoded: rsSigString),
               !rs.isEmpty, !rsSig.isEmpty else {
-            throw Failure(message: "missing or invalid rs_data/rs_sig_data")
+            throw Failure(message: "missing or invalid rs_data/rs_sig_data", kind: .invalidResponse)
         }
         return Step3Result(rs: rs, rsSig: rsSig)
     }
@@ -124,10 +136,10 @@ enum AidProtocol {
         do {
             object = try JSONSerialization.jsonObject(with: data, options: [])
         } catch {
-            throw Failure(message: "invalid JSON")
+            throw Failure(message: "invalid JSON", kind: .invalidResponse)
         }
         guard let dictionary = object as? [String: Any] else {
-            throw Failure(message: "JSON root is not an object")
+            throw Failure(message: "JSON root is not an object", kind: .invalidResponse)
         }
         return dictionary
     }

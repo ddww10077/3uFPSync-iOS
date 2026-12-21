@@ -182,7 +182,10 @@ struct SettingsView: View {
         } header: {
             Text(L("授权服务（实验）"))
         } footer: {
-            Text(L("默认使用 3uTools 授权。aid 是实验性替代接口，仅用于验证，可能与 3u 的 c1f2 凭证不兼容。"))
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("默认使用 3uTools 授权。aid 是实验性替代接口，仅用于验证，可能与 3u 的 c1f2 凭证不兼容。"))
+                Text(L("已授权设备请点「重新授权」测试 aid。"))
+            }
         }
     }
 

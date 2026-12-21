@@ -56,7 +56,7 @@ def parse_tables():
     return tables
 
 
-FORMAT_RE = re.compile(r"%(?:\d+\$)?(?:[@dfuxs])")
+FORMAT_RE = re.compile(r"%(?:\d+\$)?[-+0 #]*\d*(?:\.\d+)?(?:hh|h|ll|l|z|t)?[@dfuxs]")
 
 
 def placeholders(text: str):

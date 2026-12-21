@@ -12,9 +12,10 @@ final class AidClient {
 
     init() {
         let config = URLSessionConfiguration.ephemeral
-        config.timeoutIntervalForRequest = 15
-        config.timeoutIntervalForResource = 25
+        config.timeoutIntervalForRequest = 5
+        config.timeoutIntervalForResource = 15
         config.httpShouldSetCookies = false
+        config.waitsForConnectivity = false
         session = URLSession(configuration: config)
     }
 
@@ -27,7 +28,9 @@ final class AidClient {
         do {
             body = try AidProtocol.makeGenerateGrappaBody(udid: udid)
         } catch {
-            throw Failure(message: String(format: L("aid 生成 Grappa 失败：%@"), String(error.localizedDescription)))
+            let detail = (error as? AidProtocol.Failure)?.message ?? error.localizedDescription
+            log("aid GenerateGrappa request invalid: \(detail) udid=\(ThreeUPack.maskedUDID(udid))")
+            throw Failure(message: L("aid 请求参数无效"), kind: .invalidInput)
         }
         log(String(format: L("aid GenerateGrappa POST %@ udid=%@ body=%d 字节"),
                    AidProtocol.generateGrappaPath,
@@ -36,11 +39,14 @@ final class AidClient {
                                 label: "aid GenerateGrappa", log: log)
         do {
             let result = try AidProtocol.parseGenerateGrappaResponse(response)
-            log("aid GenerateGrappa response: ret=true grappa=\(result.grappa.count) bytes session=\(result.sessionID) prefix=\(result.grappa.prefix(2).map { String(format: "%02x", $0) }.joined())")
+            let prefix = result.grappa.prefix(2).map { String(format: "%02x", $0) }.joined()
+            log("aid GenerateGrappa response: ret=true grappa=\(result.grappa.count) bytes session=\(result.sessionID) prefix=\(prefix)")
             return result
         } catch {
-            log("aid GenerateGrappa response failed: \(String(data: Data(response.prefix(160)), encoding: .utf8) ?? "")")
-            throw Failure(message: String(format: L("aid 生成 Grappa 失败：%@"), String(error.localizedDescription)))
+            let failure = error as? AidProtocol.Failure
+            let detail = failure?.message ?? error.localizedDescription
+            log("aid GenerateGrappa response failed: \(detail) \(Self.summary(response))")
+            throw Failure(message: Self.localizedMessage(for: failure), kind: failure?.kind ?? .invalidResponse)
         }
     }
 
@@ -54,6 +60,9 @@ final class AidClient {
                     sessionID: Int64,
                     dsid: Int64,
                     log: @escaping (String) -> Void) throws -> Step3Result {
+        log(String(format: L("aid GenerateRS POST %@ dsid=%lld cert=%d readyGrappa=%d rq=%d rqSig=%d"),
+                   AidProtocol.generateRSPath, dsid, Int(certificate.count),
+                   Int(readyGrappa.count), Int(rq.count), Int(rqSig.count)))
         let body: Data
         do {
             body = try AidProtocol.makeGenerateRSBody(
@@ -67,11 +76,10 @@ final class AidClient {
                 sessionID: sessionID,
                 dsid: dsid)
         } catch {
-            throw Failure(message: String(format: L("aid 生成 afsync.rs 失败：%@"), String(error.localizedDescription)))
+            let detail = (error as? AidProtocol.Failure)?.message ?? error.localizedDescription
+            log("aid GenerateRS request invalid: \(detail) session=\(sessionID) dsid=\(dsid) udid=\(ThreeUPack.maskedUDID(udid))")
+            throw Failure(message: L("aid 请求参数无效"), kind: .invalidInput)
         }
-        log(String(format: L("aid GenerateRS POST %@ dsid=%lld cert=%d rq=%d rqSig=%d body=%d 字节"),
-                   AidProtocol.generateRSPath, dsid, Int(certificate.count),
-                   Int(rq.count), Int(rqSig.count), Int(body.count)))
         let response = try post(path: AidProtocol.generateRSPath, body: body,
                                 label: "aid GenerateRS", log: log)
         do {
@@ -79,8 +87,10 @@ final class AidClient {
             log("aid GenerateRS response: ret=true rs=\(result.rs.count) bytes rsSig=\(result.rsSig.count) bytes")
             return result
         } catch {
-            log("aid GenerateRS response failed: \(String(data: Data(response.prefix(160)), encoding: .utf8) ?? "")")
-            throw Failure(message: String(format: L("aid 生成 afsync.rs 失败：%@"), String(error.localizedDescription)))
+            let failure = error as? AidProtocol.Failure
+            let detail = failure?.message ?? error.localizedDescription
+            log("aid GenerateRS response failed: \(detail) \(Self.summary(response))")
+            throw Failure(message: Self.localizedMessage(for: failure), kind: failure?.kind ?? .invalidResponse)
         }
     }
 
@@ -89,15 +99,17 @@ final class AidClient {
     private func post(path: String, body: Data, label: String,
                       log: @escaping (String) -> Void) throws -> Data {
         guard let url = URL(string: AidProtocol.baseURLString + path) else {
-            throw Failure(message: L("aid 服务器地址无效"))
+            log("\(label) invalid URL: \(AidProtocol.baseURLString + path)")
+            throw Failure(message: L("aid 服务器地址无效"), kind: .invalidInput)
         }
-        var request = URLRequest(url: url, timeoutInterval: 15)
+        var request = URLRequest(url: url, timeoutInterval: 5)
         request.httpMethod = "POST"
         request.httpBody = body
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
         request.setValue("3uFPSync-iOS", forHTTPHeaderField: "User-Agent")
 
+        let started = ProcessInfo.processInfo.systemUptime
         let semaphore = DispatchSemaphore(value: 0)
         let box = ResponseBox()
         let task = session.dataTask(with: request) { data, response, error in
@@ -110,22 +122,62 @@ final class AidClient {
             semaphore.signal()
         }
         task.resume()
-        if semaphore.wait(timeout: .now() + 30) == .timedOut {
+        if semaphore.wait(timeout: .now() + 10) == .timedOut {
             task.cancel()
+            log("\(label) timed out after \(Self.elapsedMilliseconds(since: started)) ms")
             throw Failure(message: String(format: L("%@ 请求超时"), String(label)))
         }
+        let elapsed = Self.elapsedMilliseconds(since: started)
         if let error = box.error {
+            let ns = error as NSError
+            log("\(label) network error domain=\(ns.domain) code=\(ns.code) elapsed=\(elapsed) ms")
             throw Failure(message: String(format: L("%@ 网络错误：%@"), String(label),
                                           String(error.localizedDescription)))
         }
         guard let data = box.data else {
+            log("\(label) empty response elapsed=\(elapsed) ms")
             throw Failure(message: String(format: L("aid 响应无效：%@"), String(label)))
         }
-        log("\(label) HTTP \(box.status) len=\(data.count) content-type=\(box.contentType ?? "?")")
+        log("\(label) HTTP \(box.status) len=\(data.count) content-type=\(box.contentType ?? "?") elapsed=\(elapsed) ms")
         guard (200..<300).contains(box.status) else {
-            throw Failure(message: String(format: L("aid 请求失败：HTTP %d"), Int(box.status)))
+            log("\(label) HTTP \(box.status) failure \(Self.summary(data))")
+            throw Failure(message: String(format: L("aid 请求失败：HTTP %d"), Int(box.status)),
+                          kind: .serverRejected)
         }
         return data
+    }
+
+    // MARK: - Helpers
+
+    private static func elapsedMilliseconds(since start: TimeInterval) -> Int {
+        Int(max(0, ProcessInfo.processInfo.systemUptime - start) * 1000)
+    }
+
+    /// Log only safe response metadata, never the base64 grappa/rs payload.
+    private static func summary(_ data: Data) -> String {
+        if let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] {
+            var parts = ["len=\(data.count)"]
+            if let ret = object["ret"] { parts.append("ret=\(ret)") }
+            for key in ["msg", "message", "error"] {
+                if let text = object[key] as? String, !text.isEmpty {
+                    let clipped = text.count > 160 ? String(text.prefix(160)) + "…" : text
+                    parts.append("\(key)=\(clipped)")
+                }
+            }
+            return parts.joined(separator: " ")
+        }
+        return "len=\(data.count)"
+    }
+
+    private static func localizedMessage(for failure: AidProtocol.Failure?) -> String {
+        switch failure?.kind {
+        case .serverRejected:
+            return L("aid 服务器拒绝请求")
+        case .invalidInput:
+            return L("aid 请求参数无效")
+        case .invalidResponse, .none:
+            return L("aid 响应无效")
+        }
     }
 
     private final class ResponseBox {
