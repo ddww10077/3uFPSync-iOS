@@ -1,4 +1,4 @@
-# 3uFPSync-iOS
+<h1 align="center">3uFPSync-iOS</h1>
 
 <p align="center">
   <img src="docs/icon.png" width="160" alt="3uFPSync-iOS">
