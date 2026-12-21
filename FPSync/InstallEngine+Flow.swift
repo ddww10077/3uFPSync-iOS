@@ -55,6 +55,9 @@ extension InstallEngine {
             guard configuration.pairingKind == .rppairing else {
                 throw InstallFailure(message: L("安装需要远程配对（或 iOS 27 无线配对）记录；传统 lockdown 配对不支持完整授权流程"))
             }
+            if configuration.authProvider == .aid, case .localDevVPN = source {
+                throw InstallFailure(message: L("aid 模式不支持内置 LocalDevVPN（c1f2 包），请导入带 iTunesMetadata.plist 的 aid 原包"))
+            }
 
             var pairingFile: OpaquePointer? = nil
             let parseErr = configuration.pairingData.withUnsafeBytes { buf in
@@ -147,21 +150,32 @@ extension InstallEngine {
             // has not set one explicitly. Do the same so c1f2 packages can be
             // authorized against their original shared account.
             var effectiveAidDSID = configuration.aidDSID
+            var aidMetadataDSIDFound = false
             if configuration.authProvider == .aid, configuration.aidDSID == 0,
                case .ipaFile(let url) = source {
                 let scoped = url.startAccessingSecurityScopedResource()
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 if let meta = AidClient.readDSIDFromIPA(url) {
                     effectiveAidDSID = meta.dsid
+                    aidMetadataDSIDFound = true
                     let masked = Self.maskedDSID(meta.dsid)
                     log(String(format: L("aid DSID 自动读取：%@（来源 %@）"), masked, meta.source))
                 } else {
                     log(L("IPA 未找到 DSPersonID/PurchaserID，aid DSID 使用 0"))
                 }
             }
+            if configuration.authProvider == .aid, case .ipaFile = source,
+               effectiveAidDSID == 0, !aidMetadataDSIDFound {
+                throw InstallFailure(message: L("aid 原生模式需要 IPA 的 iTunesMetadata.plist 提供 DSPersonID/PurchaserID，或手动填写 aid DSID"))
+            }
 
             // MARK: - Authorize
-            let skipAuth = source != .reauthorize && configuration.skipAuthorization
+            var skipAuth = source != .reauthorize && configuration.skipAuthorization
+            // aid-native packages may belong to different Apple accounts: always
+            // authorize with this IPA's DSID before installing it.
+            if configuration.authProvider == .aid, case .ipaFile = source {
+                skipAuth = false
+            }
             if skipAuth {
                 stageEvent(.authorize, L("使用已保存的设备授权"))
                 log("授权服务=\(configuration.authProvider.rawValue)" + (configuration.authProvider == .aid ? " aidDSID=\(configuration.aidDSID)" : ""))
@@ -216,17 +230,27 @@ extension InstallEngine {
                 defer { if scoped { url.stopAccessingSecurityScopedResource() } }
                 let inputCopy = workDir.appendingPathComponent("input.ipa")
                 try FileManager.default.copyItem(at: url, to: inputCopy)
-                let output = workDir.appendingPathComponent("personalized.ipa")
-                stageEvent(.repackage, L("正在检查并重新个性化 SINF…"))
-                let result = try IPAPersonalizer.personalize(ipaURL: inputCopy,
-                                                             outputURL: output,
-                                                             sourceCredentialHex: configuration.sourceCredentialHex,
-                                                             log: log)
-                ipaToInstall = output
-                appName = result.displayName ?? source.displayName
-                bundleID = result.bundleIdentifier
-                log(String(format: L("IPA 处理完成：SINF 修改 %d 个，跳过 %d 个（共 %d 个）"), Int(result.modifiedSINFs), Int(result.skippedSINFs), Int(result.totalSINFs)))
-                onEvent(.progress(1.0))
+                if configuration.authProvider == .aid {
+                    stageEvent(.repackage, L("aid 原生模式：保留原始 SINF，不重包…"))
+                    let info = try IPAPersonalizer.inspectNativeIPA(ipaURL: inputCopy, log: log)
+                    ipaToInstall = inputCopy
+                    appName = info.displayName ?? source.displayName
+                    bundleID = info.bundleIdentifier
+                    log(String(format: L("aid 原生模式：原样安装，发现 %d 个 SINF"), Int(info.sinfCount)))
+                    onEvent(.progress(1.0))
+                } else {
+                    let output = workDir.appendingPathComponent("personalized.ipa")
+                    stageEvent(.repackage, L("正在检查并重新个性化 SINF…"))
+                    let result = try IPAPersonalizer.personalize(ipaURL: inputCopy,
+                                                                 outputURL: output,
+                                                                 sourceCredentialHex: configuration.sourceCredentialHex,
+                                                                 log: log)
+                    ipaToInstall = output
+                    appName = result.displayName ?? source.displayName
+                    bundleID = result.bundleIdentifier
+                    log(String(format: L("IPA 处理完成：SINF 修改 %d 个，跳过 %d 个（共 %d 个）"), Int(result.modifiedSINFs), Int(result.skippedSINFs), Int(result.totalSINFs)))
+                    onEvent(.progress(1.0))
+                }
             }
             try checkCancelled()
 

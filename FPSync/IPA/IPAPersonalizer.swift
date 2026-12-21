@@ -135,6 +135,36 @@ enum IPAPersonalizer {
         )
     }
 
+    struct NativeIPAInfo {
+        let bundleIdentifier: String?
+        let displayName: String?
+        let sinfCount: Int
+    }
+
+    /// Inspect an original encrypted App Store IPA for aid-native installation.
+    /// Does not decrypt or rewrite SINF; only verifies that encrypted SINF
+    /// records exist and reads the main app metadata.
+    static func inspectNativeIPA(ipaURL: URL, log: (String) -> Void) throws -> NativeIPAInfo {
+        let archive: ZipArchive
+        do {
+            archive = try ZipArchive(url: ipaURL)
+        } catch {
+            throw IPAPersonalizerError.ioFailed(String(format: L("无法打开 %@：%@"), String(ipaURL.lastPathComponent), String(error.localizedDescription)))
+        }
+        defer { archive.close() }
+        let sinfIndices = archive.entries.indices.filter {
+            archive.entries[$0].nameString.lowercased().hasSuffix(".sinf")
+        }
+        log(String(format: L("aid 原生模式：发现 %d 个 SINF，保持原包不重包"), Int(sinfIndices.count)))
+        guard !sinfIndices.isEmpty else {
+            throw IPAPersonalizerError.unencryptedIPA
+        }
+        let metadata = readInfoPlistMetadata(from: archive, log: log)
+        return NativeIPAInfo(bundleIdentifier: metadata.bundleIdentifier,
+                             displayName: metadata.displayName,
+                             sinfCount: sinfIndices.count)
+    }
+
     private static func readInfoPlistMetadata(from archive: ZipArchive, log: (String) -> Void) -> (bundleIdentifier: String?, displayName: String?) {
         guard let index = archive.entries.firstIndex(where: { isMainAppInfoPlist($0.nameString) }) else {
             return (nil, nil)
