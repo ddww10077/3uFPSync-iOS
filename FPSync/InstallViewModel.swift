@@ -125,8 +125,9 @@ final class InstallViewModel: ObservableObject {
     // MARK: - Derived state
 
     var hasPairing: Bool { pairingKind != nil && pairingData != nil }
-    /// The full install flow needs an rppairing record; legacy lockdown records are read-only.
-    var requiresRemotePairing: Bool { pairingKind?.rawValue == PairingKind.lockdown.rawValue }
+    /// Direct lockdown and RPPairing are both supported now; the old
+    /// "legacy lockdown is read-only" warning is obsolete.
+    var requiresRemotePairing: Bool { false }
     var isCancelling: Bool { isInstalling && cancelRequested }
     var progressPercent: Int { Int((min(max(progress, 0), 1) * 100).rounded()) }
 
