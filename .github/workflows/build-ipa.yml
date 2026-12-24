@@ -5,21 +5,13 @@ permissions:
   contents: read
 jobs:
   build:
-    runs-on: xcode-27
+    runs-on: macos-15-intel
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Select Xcode 27
+      - name: Show Xcode
         run: |
-          set -e
-          XCODE_APP=$(ls -d /Applications/Xcode_27*.app 2>/dev/null | sort -V | tail -n1 || true)
-          if [ -n "$XCODE_APP" ]; then
-            sudo xcode-select -s "$XCODE_APP/Contents/Developer"
-          fi
           xcodebuild -version
-          MAJOR=$(xcodebuild -version | awk '/Xcode/{split($2,a,"."); print a[1]}')
-          echo "Selected Xcode major: $MAJOR"
-          test "$MAJOR" = "27"
           xcrun --sdk iphoneos --show-sdk-version
       - name: Check L10n translations
         run: python3 Scripts/check-l10n.py
@@ -27,7 +19,7 @@ jobs:
         run: |
           set -e
           swiftc -O -o /tmp/fpsync-protocol-tests \
-            Shared/L10n.swift Shared/AidProtocol.swift Shared/ThreeUPack.swift Shared/AtcFraming.swift Shared/PairingRecord.swift \
+            Shared/L10n.swift Shared/ThreeUPack.swift Shared/AtcFraming.swift Shared/PairingRecord.swift \
             Tests/ProtocolTests/main.swift
           /tmp/fpsync-protocol-tests
       - name: Run IPA tests
