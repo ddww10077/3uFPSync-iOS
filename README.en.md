@@ -9,6 +9,7 @@ English | [简体中文](README.md)
 ## What This App Does
 
 - **Wireless pairing**: On iOS 27, you can pair directly from the phone itself, and the pairing code appears in the app and in the Dynamic Island; you can also import a remote pairing file generated on a computer.
+- **VPN-free direct pairing**: import a direct/composite pairing file that includes a classic lockdown record, and installation will prefer the direct route without the built-in loopback or LocalDevVPN; it falls back to the loopback route on failure.
 - **Built-in loopback**: The app includes its own loopback tunnel, so you can reach local services without installing external apps such as LocalDevVPN or StikDebug (using an external loopback still works too).
 - **3u authorization**: Tap install or "Re-authorize", and the app automatically syncs authorization with the 3u server and writes 3u's FairPlay authorization into this phone, so the phone recognizes the 3u-encrypted apps described below. If the device is already authorized, installing other 3u-encrypted IPAs automatically skips online authorization and installs directly using the device's existing authorization; if the device authorization becomes invalid, the app automatically re-authorizes and retries.
 - **Open IPAs from other apps**: uses the system "Open In / Share to 3uFPSync-iOS" document type (the IPA UTI is `com.apple.itunes.ipa`, `LSSupportsOpeningDocumentsInPlace=false`); tapping 3uFPSync-iOS from Files, QQ, etc. opens the main app directly and imports/selects the IPA automatically, without a share extension or App Group.
@@ -56,7 +57,8 @@ English | [简体中文](README.md)
 
 ## Known Limitations
 
-- Installation requires a **remote pairing record** (wireless pairing or an imported remote pairing file); a traditional lockdown pairing file can only be used to read information, not to complete installation.
+- Installation supports a **remote pairing record** or a **direct/composite pairing file with a classic lockdown record**; RPPairing-only files use the loopback route, and classic-only files use the direct route.
+- VPN-free direct pairing needs Wi-Fi or Personal Hotspot; cellular alone is not enough. lockdownd may reset direct connections on iOS 27.2; see `docs/DIRECT_PAIRING.md`.
 - Encrypted IPAs whose `priv` can be opened with **c1f2 credentials or the source credential entered in Settings**, and whose SINF format is compatible, are supported. Regular packages downloaded from 3uTools fall into the first category; SINF versions/structures may differ between apps and have not been verified individually. Original packages without a matching source credential, already-decrypted packages, and packages with a special or unreadable SINF format do not work.
 - The 3u service (`a2-s.3u.com`) must be available, and the device must already be authorized.
 - The first time the built-in loopback is turned on, you must allow the VPN configuration in the system prompt; when re-signing the IPA, you must include the entitlements described below.
