@@ -52,74 +52,108 @@ extension InstallEngine {
             guard isValidIPv4(configuration.peerIP) else {
                 throw InstallFailure(message: String(format: L("对端地址不是 IPv4：%@"), String(configuration.peerIP)))
             }
-            guard configuration.pairingKind == .rppairing else {
-                throw InstallFailure(message: L("安装需要远程配对（或 iOS 27 无线配对）记录；传统 lockdown 配对不支持完整授权流程"))
+            guard configuration.pairingKind.hasRPPairing || configuration.pairingKind.hasLockdown else {
+                throw InstallFailure(message: "配对文件不支持安装")
             }
-
-            var pairingFile: OpaquePointer? = nil
-            let parseErr = configuration.pairingData.withUnsafeBytes { buf in
-                rp_pairing_file_from_bytes(buf.baseAddress?.assumingMemoryBound(to: UInt8.self),
-                                           UInt(configuration.pairingData.count), &pairingFile)
-            }
-            if let parseErr { throw ffiFailure(parseErr) }
-            guard let pairingFile else { throw InstallFailure(message: L("配对文件句柄为空")) }
-            defer { rp_pairing_file_free(pairingFile) }
-
-            stageEvent(.prepare, L("正在建立配对隧道…"))
-            log(String(format: L("配对方式=远程配对 peer=%@ remotePairingPort=%d"), String(configuration.peerIP), Int(configuration.remotePairingPort)))
-
-            let portResolution = RemotePairingPortResolver.resolve(
-                preferred: configuration.remotePairingPort,
-                host: configuration.peerIP,
-                timeout: 3)
-            let effectivePort = portResolution.port
-            log(String(format: L("配对端口解析：配置=%d 实际=%d 来源=%@ Wi-Fi=%@ 可达=%@"), Int(configuration.remotePairingPort), Int(effectivePort), String(portResolution.source), String(portResolution.hasWiFi ? L("已连接") : L("未连接")), String(portResolution.reachable ? L("是") : L("否"))))
 
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
-            var lastTunnelFailure: String?
-            for attempt in 1...3 {
-                try checkCancelled()
-                var newAdapter: OpaquePointer? = nil
-                var newHandshake: OpaquePointer? = nil
-                var tunnelErr: UnsafeMutablePointer<IdeviceFfiError>? = nil
-                withSockaddr(ip: configuration.peerIP, port: effectivePort) { ptr, len in
-                    tunnelErr = "3uFPSync".withCString { host in
-                        tunnel_create_rppairing(ptr, len, host, pairingFile, nil, nil,
-                                                &newAdapter, &newHandshake)
+            var directHeartbeat: DirectHeartbeat? = nil
+            var tunnelDescription = ""
+
+            // Classic/composite pairing file: try the VPN-free direct lockdown
+            // route first. It uses Wi-Fi or the Personal Hotspot bridge and
+            // needs no LocalDevVPN. RPPairing files skip this branch.
+            if configuration.pairingKind.hasLockdown {
+                stageEvent(.prepare, L("正在建立配对隧道…"))
+                log("配对方式=直连（免 VPN）")
+                do {
+                    let direct = try DirectTunnel.open(pairingData: configuration.pairingData, log: log)
+                    adapter = direct.adapter
+                    handshake = direct.handshake
+                    directHeartbeat = direct.heartbeat
+                    tunnelDescription = "直连（免 VPN）"
+                    log("直连配对隧道与 RSD 握手已建立")
+                } catch {
+                    log("直连配对失败：\(error.localizedDescription)")
+                    if !configuration.pairingKind.hasRPPairing {
+                        throw InstallFailure(message: error.localizedDescription)
                     }
+                    log("直连失败，回退到远程配对 / 内置回环")
                 }
-                if let tunnelErr {
-                    lastTunnelFailure = AfcIO.describe(tunnelErr)
-                    idevice_error_free(tunnelErr)
-                    log(String(format: L("配对隧道连接失败（第 %d/3 次）：%@"), Int(attempt), String(lastTunnelFailure ?? "")))
-                } else if let newAdapter, let newHandshake {
-                    adapter = newAdapter
-                    handshake = newHandshake
-                    break
-                } else {
-                    lastTunnelFailure = L("配对隧道句柄为空")
-                    log(String(format: L("配对隧道连接失败（第 %d/3 次）：句柄为空"), Int(attempt)))
-                }
-                if attempt < 3 { usleep(800_000) }
             }
+
+            if adapter == nil || handshake == nil {
+                var pairingFile: OpaquePointer? = nil
+                let parseErr = configuration.pairingData.withUnsafeBytes { buf in
+                    rp_pairing_file_from_bytes(buf.baseAddress?.assumingMemoryBound(to: UInt8.self),
+                                               UInt(configuration.pairingData.count), &pairingFile)
+                }
+                if let parseErr { throw ffiFailure(parseErr) }
+                guard let pairingFile else { throw InstallFailure(message: L("配对文件句柄为空")) }
+                defer { rp_pairing_file_free(pairingFile) }
+
+                stageEvent(.prepare, L("正在建立配对隧道…"))
+                log(String(format: L("配对方式=远程配对 peer=%@ remotePairingPort=%d"), String(configuration.peerIP), Int(configuration.remotePairingPort)))
+
+                let portResolution = RemotePairingPortResolver.resolve(
+                    preferred: configuration.remotePairingPort,
+                    host: configuration.peerIP,
+                    timeout: 3)
+                let effectivePort = portResolution.port
+                log(String(format: L("配对端口解析：配置=%d 实际=%d 来源=%@ Wi-Fi=%@ 可达=%@"), Int(configuration.remotePairingPort), Int(effectivePort), String(portResolution.source), String(portResolution.hasWiFi ? L("已连接") : L("未连接")), String(portResolution.reachable ? L("是") : L("否"))))
+
+                var lastTunnelFailure: String?
+                for attempt in 1...3 {
+                    try checkCancelled()
+                    var newAdapter: OpaquePointer? = nil
+                    var newHandshake: OpaquePointer? = nil
+                    var tunnelErr: UnsafeMutablePointer<IdeviceFfiError>? = nil
+                    withSockaddr(ip: configuration.peerIP, port: effectivePort) { ptr, len in
+                        tunnelErr = "3uFPSync".withCString { host in
+                            tunnel_create_rppairing(ptr, len, host, pairingFile, nil, nil,
+                                                    &newAdapter, &newHandshake)
+                        }
+                    }
+                    if let tunnelErr {
+                        lastTunnelFailure = AfcIO.describe(tunnelErr)
+                        idevice_error_free(tunnelErr)
+                        log(String(format: L("配对隧道连接失败（第 %d/3 次）：%@"), Int(attempt), String(lastTunnelFailure ?? "")))
+                    } else if let newAdapter, let newHandshake {
+                        adapter = newAdapter
+                        handshake = newHandshake
+                        break
+                    } else {
+                        lastTunnelFailure = L("配对隧道句柄为空")
+                        log(String(format: L("配对隧道连接失败（第 %d/3 次）：句柄为空"), Int(attempt)))
+                    }
+                    if attempt < 3 { usleep(800_000) }
+                }
+                guard let adapter, let handshake else {
+                    let raw = lastTunnelFailure ?? L("未知错误")
+                    if !portResolution.hasWiFi {
+                        throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。当前未连接 Wi-Fi，iOS 在仅使用蜂窝数据时会关闭远程配对端口，请连接 Wi-Fi 后重试"), String(configuration.peerIP), Int(effectivePort), String(raw)))
+                    }
+                    if !portResolution.reachable {
+                        throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。端口不可达，请确认内置回环或 LocalDevVPN 等外部回环已真正连通，并保持 Wi-Fi 连接"), String(configuration.peerIP), Int(effectivePort), String(raw)))
+                    }
+                    throw InstallFailure(message: String(format: L("配对隧道连接失败（端口 %d，已重试 3 次）：%@"), Int(effectivePort), String(raw)))
+                }
+                UserDefaults.standard.set(Int(effectivePort), forKey: "effectiveRemotePairingPort")
+                tunnelDescription = "远程配对（回环）"
+                log(String(format: L("配对隧道与 RSD 握手已建立（端口 %d）"), Int(effectivePort)))
+            }
+
             guard let adapter, let handshake else {
-                let raw = lastTunnelFailure ?? L("未知错误")
-                if !portResolution.hasWiFi {
-                    throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。当前未连接 Wi-Fi，iOS 在仅使用蜂窝数据时会关闭远程配对端口，请连接 Wi-Fi 后重试"), String(configuration.peerIP), Int(effectivePort), String(raw)))
-                }
-                if !portResolution.reachable {
-                    throw InstallFailure(message: String(format: L("无法连接配对端口 %@:%d（%@）。端口不可达，请确认内置回环或 LocalDevVPN 等外部回环已真正连通，并保持 Wi-Fi 连接"), String(configuration.peerIP), Int(effectivePort), String(raw)))
-                }
-                throw InstallFailure(message: String(format: L("配对隧道连接失败（端口 %d，已重试 3 次）：%@"), Int(effectivePort), String(raw)))
+                throw InstallFailure(message: L("配对隧道句柄为空"))
             }
             defer {
+                directHeartbeat?.stop()
                 rsd_handshake_free(handshake)
                 adapter_free(adapter)
             }
-            UserDefaults.standard.set(Int(effectivePort), forKey: "effectiveRemotePairingPort")
             try checkCancelled()
-            log(String(format: L("配对隧道与 RSD 握手已建立（端口 %d）"), Int(effectivePort)))
+            log("配对隧道与 RSD 握手已建立：\(tunnelDescription)")
             onEvent(.progress(0.5))
 
             // Device info via RSD lockdown.
