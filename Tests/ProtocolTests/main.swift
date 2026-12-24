@@ -36,7 +36,8 @@ private func expectLE32(_ data: Data, _ offset: Int, _ value: UInt32) -> Bool {
 // MARK: - CRC-16/XMODEM
 
 let check = ThreeUPack.crc16(Data("123456789".utf8))
-expect(check == 0x31C3, "CRC-16/XMODEM check value for 123456789 is 0x31C3 (got \(String(format: \"%04x\", check)))")
+let crcHex = String(format: "%04x", check)
+expect(check == 0x31C3, "CRC-16/XMODEM check value for 123456789 is 0x31C3 (got \(crcHex))")
 
 // MARK: - Pack roundtrip
 
