@@ -36,7 +36,7 @@ private func expectLE32(_ data: Data, _ offset: Int, _ value: UInt32) -> Bool {
 // MARK: - CRC-16/XMODEM
 
 let check = ThreeUPack.crc16(Data("123456789".utf8))
-expect(check == 0x31C3, "CRC-16/XMODEM check value for 123456789 is 0x31C3 (got \(String(format: "%04x", check)))")
+expect(check == 0x31C3, "CRC-16/XMODEM check value for 123456789 is 0x31C3 (got \(String(format: \"%04x\", check)))")
 
 // MARK: - Pack roundtrip
 
@@ -317,6 +317,17 @@ let lockdownRecord = Dictionary(uniqueKeysWithValues: lockdownKeys.map { ($0, "x
 let lockdownData = try! PropertyListSerialization.data(fromPropertyList: lockdownRecord,
                                                       format: .binary, options: 0)
 expect(PairingRecord.detectKind(data: lockdownData) == .lockdown, "lockdown record detected")
+
+let compositeRecord = rpRecord.merging(lockdownRecord) { _, new in new }
+let compositeData = try! PropertyListSerialization.data(fromPropertyList: compositeRecord,
+                                                        format: .binary, options: 0)
+expect(PairingRecord.detectKind(data: compositeData) == .composite, "composite record detected")
+expect(PairingKind.composite.hasLockdown && PairingKind.composite.hasRPPairing,
+       "composite has both halves")
+expect(PairingKind.lockdown.hasLockdown && !PairingKind.lockdown.hasRPPairing,
+       "lockdown only")
+expect(PairingKind.rppairing.hasRPPairing && !PairingKind.rppairing.hasLockdown,
+       "rppairing only")
 expect(PairingRecord.detectKind(data: Data("not a plist".utf8)) == nil, "garbage rejected")
 
 if failures == 0 {
