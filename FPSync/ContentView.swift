@@ -10,7 +10,6 @@ struct ContentView: View {
     @StateObject private var model = InstallViewModel()
     @State private var selectedTab: AppTab = .install
     @AppStorage("appLanguage") private var appLanguage = "system"
-    @State private var languageRefresh = 0
     @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
@@ -23,7 +22,7 @@ struct ContentView: View {
                 .tag(AppTab.settings)
         }
         .tint(Theme.accent)
-        .id("\(appLanguage)-\(languageRefresh)")
+        .id(appLanguage)
         .environment(\.locale, L10n.locale)
         .environment(\.layoutDirection, L10n.isRTL ? .rightToLeft : .leftToRight)
         .task { model.loopback.startMonitoring() }
@@ -35,7 +34,6 @@ struct ContentView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active {
-                languageRefresh += 1
                 model.reloadImportedIPAs()
             }
         }
