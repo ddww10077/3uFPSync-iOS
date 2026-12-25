@@ -59,7 +59,7 @@ English | [简体中文](README.md)
 ## Known Limitations
 
 - Installation supports a **remote pairing record** or a **direct/composite pairing file with a classic lockdown record**; RPPairing-only files use the loopback route, and classic-only files use the direct route.
-- VPN-free direct pairing needs Wi-Fi or Personal Hotspot; cellular alone is not enough. Verified on iPhone15,3 / iOS 27.2; other iOS versions were not individually verified. See `docs/DIRECT_PAIRING.md`.
+- The upstream ldprobe technique supports iOS 26.4 and later (upstream tested 26.4.2, 27.0, and 27.0.1); this release was verified on iPhone15,3 / iOS 27.2. VPN-free direct pairing needs Wi-Fi or Personal Hotspot; cellular alone is not enough, and other iOS versions were not individually verified. See `docs/DIRECT_PAIRING.md`.
 - Encrypted IPAs whose `priv` can be opened with **c1f2 credentials or the source credential entered in Settings**, and whose SINF format is compatible, are supported. Regular packages downloaded from 3uTools fall into the first category; SINF versions/structures may differ between apps and have not been verified individually. Original packages without a matching source credential, already-decrypted packages, and packages with a special or unreadable SINF format do not work.
 - The 3u service (`a2-s.3u.com`) must be available, and the device must already be authorized.
 - The first time the built-in loopback is turned on, you must allow the VPN configuration in the system prompt; when re-signing the IPA, you must include the entitlements described below.
