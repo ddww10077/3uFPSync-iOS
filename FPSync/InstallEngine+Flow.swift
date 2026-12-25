@@ -315,6 +315,9 @@ extension InstallEngine {
             } else {
                 log(L("installd 安装完成"))
             }
+            if skipAuth && !skipped {
+                onEvent(.authorized(udid: udid))
+            }
 
             stageEvent(.finished, skipped ? L("已安装") : L("安装完成"))
             onEvent(.finished(InstallReport(appName: appName, bundleIdentifier: bundleID,
