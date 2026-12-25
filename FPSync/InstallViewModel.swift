@@ -99,10 +99,14 @@ final class InstallViewModel: ObservableObject {
         wireless = WirelessPairing()
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         pairingURL = documents.appendingPathComponent("pairing.plist")
-        if let storedDate = UserDefaults.standard.object(forKey: "lastAuthorizedAt") as? Date {
-            authorizationDate = storedDate
+        if let record = AuthorizationStore.load() {
+            authorizationDate = record.firstAuthorizedAt
+            authorizedUDID = record.udid
+        } else if let storedDate = UserDefaults.standard.object(forKey: "lastAuthorizedAt") as? Date,
+                  let storedUDID = UserDefaults.standard.string(forKey: "lastAuthorizedUDID") {
+            authorizationDate = AuthorizationStore.save(udid: storedUDID, date: storedDate)
+            authorizedUDID = storedUDID
         }
-        authorizedUDID = UserDefaults.standard.string(forKey: "lastAuthorizedUDID")
         loadStoredPairing()
         loadImportedIPAs()
 
@@ -157,8 +161,7 @@ final class InstallViewModel: ObservableObject {
     }
 
     var hasStoredAuthorization: Bool {
-        if authorizationDate != nil && authorizedUDID != nil { return true }
-        return UserDefaults.standard.bool(forKey: "skipOnlineAuthorization")
+        authorizationDate != nil && authorizedUDID != nil
     }
 
     var isBatchResult: Bool {
@@ -392,7 +395,7 @@ final class InstallViewModel: ObservableObject {
 
     func run(source: InstallSource) {
         guard !isInstalling else { return }
-        let skipAuthorization = source != .reauthorize && hasStoredAuthorization
+        let skipAuthorization = source != .reauthorize
         guard let configuration = makeConfiguration(skipAuthorization: skipAuthorization) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
@@ -468,7 +471,7 @@ final class InstallViewModel: ObservableObject {
             appendLog(String(format: L("无法开始批量安装：IPA 文件不存在 %@"), String(item.originalName)))
             return
         }
-        guard let configuration = makeConfiguration(skipAuthorization: hasStoredAuthorization) else {
+        guard let configuration = makeConfiguration(skipAuthorization: true) else {
             installError = L("尚未配对。请先在“设置”里完成无线配对或导入配对文件。")
             failureFeedbackCount += 1
             appendLog(L("无法开始安装：缺少配对记录"))
@@ -576,7 +579,7 @@ final class InstallViewModel: ObservableObject {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         formatter.locale = L10n.locale
-        return String(format: L("上次授权：%@"), formatter.string(from: authorizationDate))
+        return String(format: "首次授权：%@", formatter.string(from: authorizationDate))
     }
 
     func cancelInstall() {
@@ -644,10 +647,10 @@ final class InstallViewModel: ObservableObject {
         case .log(let line):
             appendLog(line)
         case .authorized(let udid):
-            let now = Date()
-            authorizationDate = now
+            let firstDate = AuthorizationStore.save(udid: udid, date: Date())
+            authorizationDate = firstDate
             authorizedUDID = udid
-            UserDefaults.standard.set(now, forKey: "lastAuthorizedAt")
+            UserDefaults.standard.set(firstDate, forKey: "lastAuthorizedAt")
             UserDefaults.standard.set(udid, forKey: "lastAuthorizedUDID")
         case .finished(let report):
             receivedFinished = true
