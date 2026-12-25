@@ -148,14 +148,20 @@ struct InstallView: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
                         pairingChip
+                        directChip
                         loopbackChip
                     }
                     VStack(alignment: .leading, spacing: 8) {
                         pairingChip
+                        directChip
                         loopbackChip
                     }
                 }
 
+                Text(model.directGuidance)
+                    .font(.rowCaption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 Divider()
 
                 loopbackControl
@@ -222,6 +228,12 @@ struct InstallView: View {
                    tint: model.hasPairing ? Theme.accent : Color.secondary)
     }
 
+    private var directChip: some View {
+        StatusChip(text: model.directStatusText,
+                   symbol: model.isDirectReady ? "wifi" : "wifi.slash",
+                   tint: model.isDirectReady ? Theme.accent : Color.secondary)
+    }
+
     /// Tunnel status is detected by probing the peer port, so it reflects
     /// built-in loopback, LocalDevVPN or any other external loopback alike.
     private var loopbackChip: some View {
@@ -231,6 +243,9 @@ struct InstallView: View {
     }
 
     private var loopbackGuidance: String {
+        if model.isDirectReady {
+            return "免 VPN 直连已就绪，通常不需要开启内置回环；需要回环路线时再打开。"
+        }
         let lb = model.loopback
         guard lb.isAvailable else {
             return L("此构建没有内置回环扩展，请使用 LocalDevVPN 等外部回环。")
