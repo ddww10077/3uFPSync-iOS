@@ -54,11 +54,12 @@ enum DirectTunnel {
         guard !candidates.isEmpty else {
             throw DirectTunnelError(message: "没有可用的 Wi-Fi 或个人热点地址，无法建立免 VPN 直连")
         }
+        log("直连配对：候选接口 \(candidates.map { "\($0.name)(\($0.ip))" }.joined(separator: ", "))")
 
         var lastFailure: Error?
         for candidate in candidates {
             log("直连配对：尝试通过 \(candidate.name)（\(candidate.ip)）连接 lockdownd")
-            guard let fd = DirectLockdownTransport.openSocket(from: candidate) else {
+            guard let fd = DirectLockdownTransport.openSocket(from: candidate, log: log) else {
                 log("直连配对：\(candidate.name) 无法连接 62078")
                 continue
             }
@@ -153,7 +154,8 @@ enum DirectTunnel {
             if let error = take(startError, "lockdownd_start_service(\(name)) 失败") {
                 throw error
             }
-            guard let fd = DirectLockdownTransport.openSocket(from: candidate, port: port) else {
+            log("直连配对：服务 \(name) 端口=\(port) TLS=\(usesTLS)")
+            guard let fd = DirectLockdownTransport.openSocket(from: candidate, port: port, log: log) else {
                 throw DirectTunnelError(message: "\(name) 无法连接端口 \(port)")
             }
             openFds.append(fd)
@@ -176,7 +178,8 @@ enum DirectTunnel {
             }
             if let heartbeatClient {
                 let started = DirectHeartbeat(client: heartbeatClient, log: log)
-                _ = started.waitUntilAnswered(timeout: 5)
+                let answered = started.waitUntilAnswered(timeout: 5)
+                log("直连配对：heartbeat 已启动 answered=\(answered)")
                 heartbeat = started
             } else {
                 log("直连配对：heartbeat 句柄为空，继续尝试 CoreDeviceProxy")
@@ -212,6 +215,7 @@ enum DirectTunnel {
                             "CoreDeviceProxy 未返回 RSD 端口") {
             throw cleanupFailure(error)
         }
+        log("直连配对：CoreDeviceProxy RSD 端口=\(rsdPort)")
 
         var adapter: OpaquePointer?
         proxyOwned = false
@@ -225,6 +229,7 @@ enum DirectTunnel {
         var adapterOwned = true
         defer { if adapterOwned { adapter_free(adapter) } }
 
+        log("直连配对：adapter_connect 端口=\(rsdPort)")
         var stream: OpaquePointer?
         if let error = take(adapter_connect(adapter, rsdPort, &stream),
                             "RSD adapter_connect 失败") {
@@ -234,11 +239,13 @@ enum DirectTunnel {
             throw cleanupFailure(DirectTunnelError(message: "RSD 数据流为空"))
         }
 
+        log("直连配对：开始 rsd_handshake_new")
         var handshake: OpaquePointer?
         if let error = take(rsd_handshake_new(stream, &handshake),
                             "RSD handshake 失败") {
             throw cleanupFailure(error)
         }
+        log("直连配对：rsd_handshake_new 成功")
         guard let handshake else {
             throw cleanupFailure(DirectTunnelError(message: "RSD handshake 为空"))
         }
