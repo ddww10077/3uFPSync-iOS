@@ -36,13 +36,12 @@ final class LoopbackTunnel: ObservableObject {
 
     var tunnelStatusTitle: String {
         if isTunnelConnected { return L("隧道已连接") }
-        if isProbing || isBusy { return L("隧道检测中…") }
         return L("隧道未连接")
     }
 
     var tunnelStatusSymbol: String {
         if isTunnelConnected { return "checkmark.circle.fill" }
-        return isProbing || isBusy ? "arrow.triangle.2.circlepath" : "circle"
+        return "circle"
     }
 
     var tunnelStatusTint: Color {
