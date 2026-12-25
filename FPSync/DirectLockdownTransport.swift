@@ -78,9 +78,10 @@ enum DirectLockdownTransport {
     /// The caller owns the returned descriptor.
     static func openSocket(from candidate: Candidate,
                            port: UInt16 = lockdownPort,
-                           timeoutMs: Int32 = 2500) -> Int32? {
+                           timeoutMs: Int32 = 2500,
+                           log: ((String) -> Void)? = nil) -> Int32? {
         let fd = socket(AF_INET6, SOCK_STREAM, 0)
-        guard fd >= 0 else { return nil }
+        guard fd >= 0 else { log?("直连 socket：socket(AF_INET6) 失败 errno=\(errno)"); return nil }
         var ok = false
         defer { if !ok { close(fd) } }
 
@@ -90,12 +91,12 @@ enum DirectLockdownTransport {
 
         var v6only: Int32 = 0
         guard setsockopt(fd, IPPROTO_IPV6, IPV6_V6ONLY, &v6only,
-                         socklen_t(MemoryLayout<Int32>.size)) == 0 else { return nil }
+                         socklen_t(MemoryLayout<Int32>.size)) == 0 else { log?("直连 socket：IPV6_V6ONLY 失败 errno=\(errno)"); return nil }
 
         var loIndex = if_nametoindex("lo0")
         guard loIndex != 0,
               setsockopt(fd, IPPROTO_IPV6, IPV6_BOUND_IF, &loIndex,
-                         socklen_t(MemoryLayout<UInt32>.size)) == 0 else { return nil }
+                         socklen_t(MemoryLayout<UInt32>.size)) == 0 else { log?("直连 socket：IPV6_BOUND_IF(lo0) 失败 errno=\(errno)"); return nil }
 
         var dest = sockaddr_in6()
         dest.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
@@ -116,18 +117,19 @@ enum DirectLockdownTransport {
         }
         if rc != 0 {
             let error = errno
-            if error != EINPROGRESS && error != EWOULDBLOCK { return nil }
+            if error != EINPROGRESS && error != EWOULDBLOCK { log?("直连 socket：connect 失败 errno=\(error)"); return nil }
             var descriptor = pollfd(fd: fd, events: Int16(POLLOUT), revents: 0)
-            guard poll(&descriptor, 1, timeoutMs) > 0 else { return nil }
+            guard poll(&descriptor, 1, timeoutMs) > 0 else { log?("直连 socket：poll 超时/失败 errno=\(errno)"); return nil }
             var soError: Int32 = 0
             var length = socklen_t(MemoryLayout<Int32>.size)
             guard getsockopt(fd, SOL_SOCKET, SO_ERROR, &soError, &length) == 0,
-                  soError == 0 else { return nil }
+                  soError == 0 else { log?("直连 socket：SO_ERROR=\(soError) errno=\(errno)"); return nil }
         }
 
         // idevice's FFI uses blocking reads and writes.
         _ = fcntl(fd, F_SETFL, flags)
         ok = true
+        log?("直连 socket：已连接 \(candidate.name) \(candidate.ip):\(port) fd=\(fd)")
         return fd
     }
 }
