@@ -244,7 +244,7 @@ struct InstallView: View {
 
     private var loopbackGuidance: String {
         if model.isDirectReady {
-            return "免 VPN 直连已就绪，通常不需要开启内置回环；需要回环路线时再打开。"
+            return LD("免 VPN 直连已就绪，通常不需要开启内置回环；需要回环路线时再打开。")
         }
         let lb = model.loopback
         guard lb.isAvailable else {
