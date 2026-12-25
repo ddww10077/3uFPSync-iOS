@@ -55,7 +55,7 @@ enum AfcIO {
             guard let base = raw.bindMemory(to: UInt8.self).baseAddress else { return }
             var offset = 0
             while offset < data.count {
-                let chunk = min(512 * 1024, data.count - offset)
+                let chunk = min(64 * 1024, data.count - offset)
                 if let err = afc_file_write(file, base + offset, chunk) {
                     let detail = describe(err)
                     idevice_error_free(err)
@@ -86,12 +86,13 @@ enum AfcIO {
         return WriteHandle(file: file, path: path)
     }
 
-    static func write(handle: WriteHandle, data: Data) throws {
+    static func write(handle: WriteHandle, data: Data, checkCancelled: (() throws -> Void)? = nil) throws {
         try data.withUnsafeBytes { raw in
             guard let base = raw.bindMemory(to: UInt8.self).baseAddress, !data.isEmpty else { return }
             var offset = 0
             while offset < data.count {
-                let chunk = min(512 * 1024, data.count - offset)
+                try checkCancelled?()
+                let chunk = min(64 * 1024, data.count - offset)
                 if let err = afc_file_write(handle.file, base + offset, chunk) {
                     let detail = describe(err)
                     idevice_error_free(err)
