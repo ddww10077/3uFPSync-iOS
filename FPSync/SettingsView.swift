@@ -8,6 +8,7 @@ struct SettingsView: View {
     @AppStorage("lockdownPort") private var lockdownPort = "62078"
     @AppStorage("remotePairingPort") private var remotePairingPort = "49152"
     @AppStorage("appLanguage") private var appLanguage = "system"
+    @AppStorage("skipOnlineAuthorization") private var skipOnlineAuthorization = false
     @State private var sourceCredential = ""
     @State private var showPairingImporter = false
     @State private var showClearConfirmation = false
@@ -83,6 +84,15 @@ struct SettingsView: View {
                 Text(detail)
                     .font(.rowCaption)
                     .foregroundStyle(.secondary)
+            }
+            Toggle(isOn: $skipOnlineAuthorization) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("使用设备已有授权（跳过在线授权）")
+                        .font(.rowTitleMedium)
+                    Text("设备 keybag 已授权时使用；服务器不可用也可安装 c1f2 包。若设备未授权，安装会失败。")
+                        .font(.rowCaption)
+                        .foregroundStyle(.secondary)
+                }
             }
             Button {
                 selectedTab = .install
