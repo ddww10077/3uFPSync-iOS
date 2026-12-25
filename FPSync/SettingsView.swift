@@ -4,9 +4,6 @@ import UniformTypeIdentifiers
 struct SettingsView: View {
     @ObservedObject var model: InstallViewModel
     @Binding var selectedTab: AppTab
-    @AppStorage("peerIP") private var peerIP = "10.7.0.1"
-    @AppStorage("lockdownPort") private var lockdownPort = "62078"
-    @AppStorage("remotePairingPort") private var remotePairingPort = "49152"
     @AppStorage("appLanguage") private var appLanguage = "system"
     @State private var sourceCredential = ""
     @State private var showPairingImporter = false
@@ -21,7 +18,6 @@ struct SettingsView: View {
                 pairingSection
                 authorizationSection
                 loopbackSection
-                connectionSection
                 logSection
             }
             .navigationTitle(L("设置"))
@@ -310,57 +306,6 @@ struct SettingsView: View {
         } footer: {
             Text(L("内置回环需要安装包签名包含 Network Extension 权限（packet-tunnel-provider 与 allow-vpn）。如果当前签名没有这些权限，请关闭内置回环并改用 LocalDevVPN 等外部回环 App。"))
         }
-    }
-
-    // MARK: - Peer and ports
-
-    private var connectionSection: some View {
-        Section {
-            LabeledContent(L("对端地址")) {
-                TextField("10.7.0.1", text: $peerIP)
-                    .keyboardType(.numbersAndPunctuation)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .multilineTextAlignment(.trailing)
-                    .font(.technical)
-            }
-            LabeledContent(L("lockdown 端口")) {
-                TextField("62078", text: $lockdownPort)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .font(.technical)
-            }
-            LabeledContent(L("远程配对端口")) {
-                TextField("49152", text: $remotePairingPort)
-                    .keyboardType(.numberPad)
-                    .multilineTextAlignment(.trailing)
-                    .font(.technical)
-            }
-            if hasInvalidEndpoint {
-                Label(endpointWarning, systemImage: "exclamationmark.triangle.fill")
-                    .font(.rowCaption)
-                    .foregroundStyle(Theme.warning)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        } header: {
-            Text(L("对端与端口"))
-        } footer: {
-            Text(L("内置回环默认把 10.7.0.1 反射到本机；使用外部回环 App 时保持默认即可。修改后自动保存。"))
-        }
-    }
-
-    private var hasInvalidEndpoint: Bool {
-        if !isValidIPv4Address(peerIP) { return true }
-        if UInt16(lockdownPort.trimmingCharacters(in: .whitespacesAndNewlines)) == nil { return true }
-        if UInt16(remotePairingPort.trimmingCharacters(in: .whitespacesAndNewlines)) == nil { return true }
-        return false
-    }
-
-    private var endpointWarning: String {
-        if !isValidIPv4Address(peerIP) {
-            return L("对端地址不是有效的 IPv4 地址，安装将无法开始。")
-        }
-        return L("端口需为 1–65535 的数字，无效时安装会使用默认端口。")
     }
 
     // MARK: - Log and About
