@@ -142,7 +142,8 @@ final class InstallViewModel: ObservableObject {
     }
 
     var hasStoredAuthorization: Bool {
-        authorizationDate != nil && authorizedUDID != nil
+        if authorizationDate != nil && authorizedUDID != nil { return true }
+        return UserDefaults.standard.bool(forKey: "skipOnlineAuthorization")
     }
 
     var isBatchResult: Bool {
@@ -211,7 +212,6 @@ final class InstallViewModel: ObservableObject {
                 return
             }
             try savePairing(data)
-            if pairingData != data { clearStoredAuthorization() }
             pairingData = data
             pairingKind = kind
             pairingName = url.lastPathComponent
@@ -245,7 +245,6 @@ final class InstallViewModel: ObservableObject {
             appendLog(String(format: L("无线配对记录保存失败：%@"), String(error.localizedDescription)))
             return
         }
-        if pairingData != data { clearStoredAuthorization() }
         pairingData = data
         pairingKind = kind
         pairingName = L("无线配对记录")
@@ -261,7 +260,6 @@ final class InstallViewModel: ObservableObject {
         pairingKind = nil
         pairingName = nil
         pairingByteCount = 0
-        clearStoredAuthorization()
         appendLog(L("已清除配对记录"))
     }
 
