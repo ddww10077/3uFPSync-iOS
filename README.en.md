@@ -10,6 +10,7 @@ English | [简体中文](README.md)
 
 - **Wireless pairing**: On iOS 27, you can pair directly from the phone itself, and the pairing code appears in the app and in the Dynamic Island; you can also import a remote pairing file generated on a computer.
 - **VPN-free direct pairing**: import a direct/composite pairing file that includes a classic lockdown record, and installation will prefer the direct route without the built-in loopback or LocalDevVPN; it falls back to the loopback route on failure.
+  Direct-connection technique references upstream [zhosix/ldprobe](https://github.com/zhosix/ldprobe) (AGPL-3.0); this project is an independent clean-room implementation and does not copy its source.
 - **Built-in loopback**: The app includes its own loopback tunnel, so you can reach local services without installing external apps such as LocalDevVPN or StikDebug (using an external loopback still works too).
 - **3u authorization**: Tap install or "Re-authorize", and the app automatically syncs authorization with the 3u server and writes 3u's FairPlay authorization into this phone, so the phone recognizes the 3u-encrypted apps described below. If the device is already authorized, installing other 3u-encrypted IPAs automatically skips online authorization and installs directly using the device's existing authorization; if the device authorization becomes invalid, the app automatically re-authorizes and retries.
 - **Open IPAs from other apps**: uses the system "Open In / Share to 3uFPSync-iOS" document type (the IPA UTI is `com.apple.itunes.ipa`, `LSSupportsOpeningDocumentsInPlace=false`); tapping 3uFPSync-iOS from Files, QQ, etc. opens the main app directly and imports/selects the IPA automatically, without a share extension or App Group.
@@ -58,7 +59,7 @@ English | [简体中文](README.md)
 ## Known Limitations
 
 - Installation supports a **remote pairing record** or a **direct/composite pairing file with a classic lockdown record**; RPPairing-only files use the loopback route, and classic-only files use the direct route.
-- VPN-free direct pairing needs Wi-Fi or Personal Hotspot; cellular alone is not enough. lockdownd may reset direct connections on iOS 27.2; see `docs/DIRECT_PAIRING.md`.
+- VPN-free direct pairing needs Wi-Fi or Personal Hotspot; cellular alone is not enough. Verified on iPhone15,3 / iOS 27.2; other iOS versions were not individually verified. See `docs/DIRECT_PAIRING.md`.
 - Encrypted IPAs whose `priv` can be opened with **c1f2 credentials or the source credential entered in Settings**, and whose SINF format is compatible, are supported. Regular packages downloaded from 3uTools fall into the first category; SINF versions/structures may differ between apps and have not been verified individually. Original packages without a matching source credential, already-decrypted packages, and packages with a special or unreadable SINF format do not work.
 - The 3u service (`a2-s.3u.com`) must be available, and the device must already be authorized.
 - The first time the built-in loopback is turned on, you must allow the VPN configuration in the system prompt; when re-signing the IPA, you must include the entitlements described below.
@@ -92,6 +93,7 @@ Underlying device communication uses the FFI from [jkcoxson/idevice](https://git
 ## Credits
 
 - Protocol research and the 3uTools/c1f2 flow come from [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync) (MIT); the bundled LocalDevVPN IPA comes from that repository.
+- The VPN-free direct socket / direct-connection approach references [zhosix/ldprobe](https://github.com/zhosix/ldprobe) (AGPL-3.0); this project uses an independent clean-room implementation and does not copy its source. See `docs/DIRECT_PAIRING.md`.
 - The aid authorization protocol, aid-cli, and sample IPAs (`h1.0.25.ipa`, `tonbu11.1.0.ipa`, `ChatGPT 1.2023.21 1.ipa`) come from [aidserv/aid](https://github.com/aidserv/aid) (Apache-2.0).
 - Underlying device communication uses [jkcoxson/idevice](https://github.com/jkcoxson/idevice) (MIT); the SINF format references [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) and [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo).
 
