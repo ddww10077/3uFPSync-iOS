@@ -55,7 +55,7 @@ extension InstallEngine {
             guard configuration.pairingKind.hasRPPairing || configuration.pairingKind.hasLockdown else {
                 throw InstallFailure(message: "配对文件不支持安装")
             }
-            log("配对文件：类型=\(configuration.pairingKind.displayName) hasLockdown=\(configuration.pairingKind.hasLockdown) hasRPPairing=\(configuration.pairingKind.hasRPPairing) bytes=\(configuration.pairingData.count)")
+            log(String(format: LD("配对文件：类型=%@ hasLockdown=%@ hasRPPairing=%@ bytes=%d"), String(configuration.pairingKind.displayName), String(describing: configuration.pairingKind.hasLockdown), String(describing: configuration.pairingKind.hasRPPairing), Int(configuration.pairingData.count)))
 
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
@@ -67,21 +67,21 @@ extension InstallEngine {
             // needs no LocalDevVPN. RPPairing files skip this branch.
             if configuration.pairingKind.hasLockdown {
                 stageEvent(.prepare, L("正在建立配对隧道…"))
-                log("配对方式=直连（免 VPN）")
+                log(LD("配对方式=直连（免 VPN）"))
                 do {
                     let direct = try DirectTunnel.open(pairingData: configuration.pairingData, log: log)
                     adapter = direct.adapter
                     handshake = direct.handshake
                     directHeartbeat = direct.heartbeat
                     tunnelDescription = "直连（免 VPN）"
-                    log("直连配对隧道与 RSD 握手已建立")
+                    log(LD("直连配对隧道与 RSD 握手已建立"))
                 } catch {
-                    log("直连配对失败：\(error.localizedDescription)")
+                    log(String(format: LD("直连配对失败：%@"), error.localizedDescription))
                     if !configuration.pairingKind.hasRPPairing {
-                        log("直连失败且配对文件无 RPPairing，不回退")
+                        log(LD("直连失败且配对文件无 RPPairing，不回退"))
                         throw InstallFailure(message: error.localizedDescription)
                     }
-                    log("直连失败，回退到远程配对 / 内置回环")
+                    log(LD("直连失败，回退到远程配对 / 内置回环"))
                 }
             }
 
@@ -155,7 +155,7 @@ extension InstallEngine {
                 adapter_free(adapter)
             }
             try checkCancelled()
-            log("配对隧道与 RSD 握手已建立：\(tunnelDescription)")
+            log(String(format: LD("配对隧道与 RSD 握手已建立：%@"), tunnelDescription))
             onEvent(.progress(0.5))
 
             // Device info via RSD lockdown.
@@ -261,7 +261,7 @@ extension InstallEngine {
             let total = (try? ipaToInstall.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
             var sent = 0
             var lastLoggedMB = -1
-            log(String(format: "开始上传：%d 字节 → %@", Int(total), String(remotePath)))
+            log(String(format: LD("开始上传：%d 字节 → %@"), Int(total), String(remotePath)))
             while true {
                 try checkCancelled()
                 let chunk = try fileHandle.read(upToCount: 64 * 1024) ?? Data()
