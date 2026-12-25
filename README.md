@@ -10,6 +10,7 @@
 
 - **无线配对**：iOS 27 上可以直接在手机里和自己配对，配对码会显示在 App 和灵动岛；也可以导入电脑生成的远程配对文件。
 - **免 VPN 直连**：导入含 classic lockdown 记录的直连/复合配对文件后，安装会优先走直连路线，不依赖内置回环或 LocalDevVPN；失败再回退回环路线。
+  直连技术思路参考上游 [zhosix/ldprobe](https://github.com/zhosix/ldprobe)（AGPL-3.0）；本项目为独立实现，未复制其源码。
 - **内置回环**：App 自带一个回环隧道，不装 LocalDevVPN、StikDebug 这些外部 App 也能连上本机服务（想用外部回环也仍然可以）。
 - **3u 授权**：点一下安装或「重新授权」，App 会自动和 3u 服务器完成授权同步，把 3u 的 FairPlay 授权写进这台手机，让手机认得下面说的 3u 加密 App。设备已经授权过时，安装其它 3u 加密 IPA 会自动跳过在线授权，直接用本机已授权安装；如果设备授权失效，会自动重新授权并重试。
 - **一键安装 LocalDevVPN**：App 里已经带了一个处理好的 LocalDevVPN 安装包；手机上已经有 LocalDevVPN 时会自动跳过，不会重复装。
@@ -58,7 +59,7 @@
 ## 已知限制
 
 - 安装支持**远程配对记录**或**带 classic lockdown 记录的直连/复合配对文件**；只有 RPPairing 的文件会走回环路线，只有 classic 的文件会走直连路线。
-- 免 VPN 直连需要 Wi-Fi 或已开启个人热点；纯蜂窝不行。iOS 27.2 上 lockdownd 可能 reset direct 连接，详见 `docs/DIRECT_PAIRING.md`。
+- 免 VPN 直连需要 Wi-Fi 或已开启个人热点；纯蜂窝不行。已在 iOS 27.2 的 iPhone15,3 上实测直连成功，其他 iOS 版本未逐一验证，详见 `docs/DIRECT_PAIRING.md`。
 - 支持 `priv` 能用 **c1f2 凭证**或**设置里填入的源凭证**解开、SINF 格式兼容的加密 IPA；3uTools 下载的常规包属于前一类，但不同 App 的 SINF 可能存在版本/结构差异，未逐个验证。未提供对应源凭证的原包、已解密包、SINF 格式特殊或解不开的包不行。
 - 需要 3u 服务（`a2-s.3u.com`）可用，并且设备已经完成授权。
 - 内置回环第一次打开时要在系统弹窗里允许 VPN 配置；重新签名 IPA 时必须带上后面说的 entitlements。
@@ -92,6 +93,7 @@ GitHub Actions 固定使用 Xcode 27，先跑协议测试和 IPA 测试，再构
 ## 致谢
 
 - 协议研究与 3uTools/c1f2 流程来自 [khanhduytran0/3uFPSync](https://github.com/khanhduytran0/3uFPSync)（MIT）；内置的 LocalDevVPN IPA 来自该仓库。
+- 免 VPN 直连的 socket / direct 思路来自 [zhosix/ldprobe](https://github.com/zhosix/ldprobe)（AGPL-3.0）；本项目使用独立 clean-room 实现，未复制其源码，详见 `docs/DIRECT_PAIRING.md`。
 - aid 授权协议、aid-cli 与示例 IPA（`h1.0.25.ipa`、`tonbu11.1.0.ipa`、`ChatGPT 1.2023.21 1.ipa`）来自 [aidserv/aid](https://github.com/aidserv/aid)（Apache-2.0）。
 - 底层设备通信使用 [jkcoxson/idevice](https://github.com/jkcoxson/idevice)（MIT）；SINF 格式参考 [fairplay-decrypt](https://github.com/EthanArbuckle/fairplay-decrypt) 和 [fairplay-scinfo](https://github.com/vnc0/fairplay-scinfo)。
 
