@@ -133,16 +133,16 @@ final class InstallViewModel: ObservableObject {
     var hasDirectCandidate: Bool { !DirectLockdownTransport.candidates().isEmpty }
     var isDirectReady: Bool { hasDirectPairing && hasDirectCandidate }
     var directStatusText: String {
-        guard hasPairing else { return "免 VPN · 未配对" }
-        guard hasDirectPairing else { return "免 VPN · 需要复合配对" }
-        guard hasDirectCandidate else { return "免 VPN · 等待 Wi-Fi/热点" }
-        return "免 VPN · 就绪"
+        guard hasPairing else { return LD("免 VPN · 未配对") }
+        guard hasDirectPairing else { return LD("免 VPN · 需要复合配对") }
+        guard hasDirectCandidate else { return LD("免 VPN · 等待 Wi-Fi/热点") }
+        return LD("免 VPN · 就绪")
     }
     var directGuidance: String {
-        guard hasPairing else { return "导入配对文件后，这里会检测免 VPN 直连是否就绪。" }
-        guard hasDirectPairing else { return "当前配对不支持直连；请导入传统或复合配对文件。" }
-        guard hasDirectCandidate else { return "未检测到 Wi-Fi 或个人热点；连接后即可免 VPN 直连。" }
-        return "已检测到 Wi-Fi/热点，安装时会优先使用免 VPN 直连。"
+        guard hasPairing else { return LD("导入配对文件后，这里会检测免 VPN 直连是否就绪。") }
+        guard hasDirectPairing else { return LD("当前配对不支持直连；请导入传统或复合配对文件。") }
+        guard hasDirectCandidate else { return LD("未检测到 Wi-Fi 或个人热点；连接后即可免 VPN 直连。") }
+        return LD("已检测到 Wi-Fi/热点，安装时会优先使用免 VPN 直连。")
     }
     /// Direct lockdown and RPPairing are both supported now; the old
     /// "legacy lockdown is read-only" warning is obsolete.
@@ -579,7 +579,7 @@ final class InstallViewModel: ObservableObject {
         formatter.dateStyle = .medium
         formatter.timeStyle = .short
         formatter.locale = L10n.locale
-        return String(format: "首次授权：%@", formatter.string(from: authorizationDate))
+        return String(format: LD("首次授权：%@"), formatter.string(from: authorizationDate))
     }
 
     func cancelInstall() {
