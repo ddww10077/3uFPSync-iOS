@@ -55,6 +55,7 @@ extension InstallEngine {
             guard configuration.pairingKind.hasRPPairing || configuration.pairingKind.hasLockdown else {
                 throw InstallFailure(message: "配对文件不支持安装")
             }
+            log("配对文件：类型=\(configuration.pairingKind.displayName) hasLockdown=\(configuration.pairingKind.hasLockdown) hasRPPairing=\(configuration.pairingKind.hasRPPairing) bytes=\(configuration.pairingData.count)")
 
             var adapter: OpaquePointer? = nil
             var handshake: OpaquePointer? = nil
@@ -77,6 +78,7 @@ extension InstallEngine {
                 } catch {
                     log("直连配对失败：\(error.localizedDescription)")
                     if !configuration.pairingKind.hasRPPairing {
+                        log("直连失败且配对文件无 RPPairing，不回退")
                         throw InstallFailure(message: error.localizedDescription)
                     }
                     log("直连失败，回退到远程配对 / 内置回环")
