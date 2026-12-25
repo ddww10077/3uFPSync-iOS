@@ -84,7 +84,7 @@ struct SettingsView: View {
                     .font(.rowCaption)
                     .foregroundStyle(.secondary)
             }
-            Text("自动检测设备授权：已授权会直接跳过在线认证；更换配对文件、卸载或重装 App 不会清除授权状态和首次授权时间。")
+            Text(LD("自动检测设备授权：已授权会直接跳过在线认证；更换配对文件、卸载或重装 App 不会清除授权状态和首次授权时间。"))
                 .font(.rowCaption)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
