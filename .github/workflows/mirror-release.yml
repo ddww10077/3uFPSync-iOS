@@ -1,0 +1,28 @@
+name: Mirror upstream release
+
+on:
+  push:
+    branches: [release-mirror]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mirror-upstream-release
+  cancel-in-progress: false
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Mirror upstream release v1.0.7 into this fork
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_REPO: soci-art/3uFPSync-iOS
+          TARGET_REPO: ddww10077/3uFPSync-iOS
+          RELEASE_TAG: v1.0.7
+        run: python3 .github/release-mirror/mirror_release.py
